@@ -94,16 +94,15 @@ builder.WebHost.ConfigureAppConfiguration((context, configBuilder) =>
     }
 });
 
-var hostingUrls = builder.Configuration["urls"];
-if (string.IsNullOrWhiteSpace(hostingUrls) == false)
-{
-    builder.WebHost.UseUrls(hostingUrls);
-}
-
 builder.Services.Configure<ServiceOptions>(builder.Configuration.GetSection("ServiceOptions"));
 ServiceOptions options = new ServiceOptions();
 builder.Configuration.GetSection("ServiceOptions").Bind(options);
+
 builder.WebHost.ConfigureTransactionProcessingHttps();
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenAnyIP(5001, listenOptions => listenOptions.UseHttps());
+});
 
 if (options.UseInMemoryDatabase)
 {
