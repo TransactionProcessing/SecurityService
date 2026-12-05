@@ -41,19 +41,19 @@ jobs:
         echo "ASPNETCORE_ENVIRONMENT are > ${ASPNETCORE_ENVIRONMENT}"
         dotnet test "SecurityService.UnitTests.csproj" --configuration Release --no-build --verbosity normal
     
-    # - name: Build Docker Images
-    #   run: |
-    #     docker build . --file SecurityService/Dockerfile --tag securityservice:latest
-    #     docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
 
-    # - name: Run Integration Tests (Non UI)
-    #   run: |
-    #     dotnet test "SecurityService.IntegrationTests\SecurityService.IntegrationTests.csproj" --filter Category=PRTest    
+    - name: Run Integration Tests (Non UI)
+      run: |
+        dotnet test "SecurityService.IntegrationTests\SecurityService.IntegrationTests.csproj" --filter Category=PRTest    
 
-    # - uses: actions/upload-artifact@v4.4.0
-    #   with:
-    #     name: nonuilogs
-    #     path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4.4.0
+      with:
+        name: nonuilogs
+        path: /home/runner/trace/
 
     - name: Notify on nightly failure
       if: ${{ failure() }}
@@ -70,176 +70,176 @@ jobs:
           Workflow: ${{ github.workflow }}
           Job: ${{ github.job }}
 
-  # buildfirefoxui:
-  #   name: "Nightly Build - Firefox UI"
-  #   env:
-  #       ASPNETCORE_ENVIRONMENT: "Production"
+  buildfirefoxui:
+    name: "Nightly Build - Firefox UI"
+    env:
+        ASPNETCORE_ENVIRONMENT: "Production"
 
-  #   runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #   - uses: actions/checkout@v2.3.4
+    steps:
+    - uses: actions/checkout@v2.3.4
 
-  #   - name: Set Up Variables
-  #     run: echo "action_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> $GITHUB_ENV
+    - name: Set Up Variables
+      run: echo "action_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> $GITHUB_ENV
       
-  #   - name: Install NET 11
-  #     uses: actions/setup-dotnet@v4.0.1
-  #     with:
-  #       dotnet-version: 11.0.x
+    - name: Install NET 11
+      uses: actions/setup-dotnet@v4.0.1
+      with:
+        dotnet-version: 11.0.x
 
-  #   - name: Restore Nuget Packages
-  #     run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
+    - name: Restore Nuget Packages
+      run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
-  #   - name: Build Code
-  #     run: dotnet build SecurityService.slnx --configuration Release
+    - name: Build Code
+      run: dotnet build SecurityService.slnx --configuration Release
     
-  #   - name: Build Docker Images
-  #     run: |
-  #       docker build . --file SecurityService/Dockerfile --tag securityservice:latest
-  #       docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
 
-  #   - name: Run Integration Tests (UI Firefox)
-  #     env:
-  #       Browser: Firefox
-  #     run: |
-  #       dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
+    - name: Run Integration Tests (UI Firefox)
+      env:
+        Browser: Firefox
+      run: |
+        dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
 
-  #   - uses: actions/upload-artifact@v4.4.0
-  #     with:
-  #       name: firefoxlogs
-  #       path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4.4.0
+      with:
+        name: firefoxlogs
+        path: /home/runner/trace/
 
-  #   - name: Notify on nightly failure
-  #     if: ${{ failure() }}
-  #     uses: TransactionProcessing/org-ci-workflows/.github/actions/nightly-failure-issue@main
-  #     with:
-  #       github_token: ${{ secrets.GITHUB_TOKEN }}
-  #       title: Investigate Nightly Build Failure
-  #       labels: nightlybuild
-  #       dedupe_key: nightlybuild-firefox-ui
-  #       body: |
-  #         Repo: ${{ github.repository }}
-  #         Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  #         Commit: ${{ github.sha }}
-  #         Workflow: ${{ github.workflow }}
-  #         Job: ${{ github.job }}
+    - name: Notify on nightly failure
+      if: ${{ failure() }}
+      uses: TransactionProcessing/org-ci-workflows/.github/actions/nightly-failure-issue@main
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        title: Investigate Nightly Build Failure
+        labels: nightlybuild
+        dedupe_key: nightlybuild-firefox-ui
+        body: |
+          Repo: ${{ github.repository }}
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          Commit: ${{ github.sha }}
+          Workflow: ${{ github.workflow }}
+          Job: ${{ github.job }}
     
 
-  # buildchromeui:
-  #   name: "Nightly Build - Chrome UI"
-  #   env:
-  #       ASPNETCORE_ENVIRONMENT: "Production"
+  buildchromeui:
+    name: "Nightly Build - Chrome UI"
+    env:
+        ASPNETCORE_ENVIRONMENT: "Production"
 
-  #   runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #   - uses: actions/checkout@v2.3.4
+    steps:
+    - uses: actions/checkout@v2.3.4
 
-  #   - name: Set Up Variables
-  #     run: echo "action_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> $GITHUB_ENV
+    - name: Set Up Variables
+      run: echo "action_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> $GITHUB_ENV
       
-  #   - name: Install NET 11
-  #     uses: actions/setup-dotnet@v4.0.1
-  #     with:
-  #       dotnet-version: 11.0.x
+    - name: Install NET 11
+      uses: actions/setup-dotnet@v4.0.1
+      with:
+        dotnet-version: 11.0.x
     
-  #   - name: Restore Nuget Packages
-  #     run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
+    - name: Restore Nuget Packages
+      run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
-  #   - name: Build Code
-  #     run: dotnet build SecurityService.slnx --configuration Release
+    - name: Build Code
+      run: dotnet build SecurityService.slnx --configuration Release
 
-  #   - name: Run Unit Tests
-  #     working-directory: SecurityService.UnitTests
-  #     run: |
-  #       echo "ASPNETCORE_ENVIRONMENT are > ${ASPNETCORE_ENVIRONMENT}"
-  #       dotnet test "SecurityService.UnitTests.csproj" --configuration Release --no-build --verbosity normal
+    - name: Run Unit Tests
+      working-directory: SecurityService.UnitTests
+      run: |
+        echo "ASPNETCORE_ENVIRONMENT are > ${ASPNETCORE_ENVIRONMENT}"
+        dotnet test "SecurityService.UnitTests.csproj" --configuration Release --no-build --verbosity normal
     
-  #   - name: Build Docker Images
-  #     run: |
-  #       docker build . --file SecurityService/Dockerfile --tag securityservice:latest
-  #       docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
 
-  #   - name: Run Integration Tests (UI Chrome)
-  #     env:
-  #       Browser: Chrome
-  #     run: |  
-  #       dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
+    - name: Run Integration Tests (UI Chrome)
+      env:
+        Browser: Chrome
+      run: |  
+        dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
 
-  #   - uses: actions/upload-artifact@v4.4.0
-  #     with:
-  #       name: chromelogs
-  #       path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4.4.0
+      with:
+        name: chromelogs
+        path: /home/runner/trace/
 
-  #   - name: Notify on nightly failure
-  #     if: ${{ failure() }}
-  #     uses: TransactionProcessing/org-ci-workflows/.github/actions/nightly-failure-issue@main
-  #     with:
-  #       github_token: ${{ secrets.GITHUB_TOKEN }}
-  #       title: Investigate Nightly Build Failure
-  #       labels: nightlybuild
-  #       dedupe_key: nightlybuild-chrome-ui
-  #       body: |
-  #         Repo: ${{ github.repository }}
-  #         Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  #         Commit: ${{ github.sha }}
-  #         Workflow: ${{ github.workflow }}
-  #         Job: ${{ github.job }}
+    - name: Notify on nightly failure
+      if: ${{ failure() }}
+      uses: TransactionProcessing/org-ci-workflows/.github/actions/nightly-failure-issue@main
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        title: Investigate Nightly Build Failure
+        labels: nightlybuild
+        dedupe_key: nightlybuild-chrome-ui
+        body: |
+          Repo: ${{ github.repository }}
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          Commit: ${{ github.sha }}
+          Workflow: ${{ github.workflow }}
+          Job: ${{ github.job }}
         
 
-  # buildedgeui:
-  #   name: "Nightly Build - Edge UI"
-  #   env:
-  #       ASPNETCORE_ENVIRONMENT: "Production"
+  buildedgeui:
+    name: "Nightly Build - Edge UI"
+    env:
+        ASPNETCORE_ENVIRONMENT: "Production"
 
-  #   runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #   - uses: actions/checkout@v2.3.4
+    steps:
+    - uses: actions/checkout@v2.3.4
 
-  #   - name: Set Up Variables
-  #     run: echo "action_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> $GITHUB_ENV
+    - name: Set Up Variables
+      run: echo "action_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> $GITHUB_ENV
       
-  #   - name: Install NET 11
-  #     uses: actions/setup-dotnet@v4.0.1
-  #     with:
-  #       dotnet-version: 11.0.x
+    - name: Install NET 11
+      uses: actions/setup-dotnet@v4.0.1
+      with:
+        dotnet-version: 11.0.x
 
-  #   - name: Restore Nuget Packages
-  #     run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
+    - name: Restore Nuget Packages
+      run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
-  #   - name: Build Code
-  #     run: dotnet build SecurityService.slnx --configuration Release
+    - name: Build Code
+      run: dotnet build SecurityService.slnx --configuration Release
     
-  #   - name: Build Docker Images
-  #     run: |
-  #       docker build . --file SecurityService/Dockerfile --tag securityservice:latest
-  #       docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
 
-  #   - name: Run Integration Tests (UI Edge)
-  #     env:
-  #       Browser: Edge
-  #     run: |
-  #       dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
+    - name: Run Integration Tests (UI Edge)
+      env:
+        Browser: Edge
+      run: |
+        dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
 
-  #   - uses: actions/upload-artifact@v4.4.0
-  #     with:
-  #       name: edgelogs
-  #       path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4.4.0
+      with:
+        name: edgelogs
+        path: /home/runner/trace/
 
-  #   - name: Notify on nightly failure
-  #     if: ${{ failure() }}
-  #     uses: TransactionProcessing/org-ci-workflows/.github/actions/nightly-failure-issue@main
-  #     with:
-  #       github_token: ${{ secrets.GITHUB_TOKEN }}
-  #       title: Investigate Nightly Build Failure
-  #       labels: nightlybuild
-  #       dedupe_key: nightlybuild-edge-ui
-  #       body: |
-  #         Repo: ${{ github.repository }}
-  #         Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  #         Commit: ${{ github.sha }}
-  #         Workflow: ${{ github.workflow }}
-  #         Job: ${{ github.job }}
+    - name: Notify on nightly failure
+      if: ${{ failure() }}
+      uses: TransactionProcessing/org-ci-workflows/.github/actions/nightly-failure-issue@main
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        title: Investigate Nightly Build Failure
+        labels: nightlybuild
+        dedupe_key: nightlybuild-edge-ui
+        body: |
+          Repo: ${{ github.repository }}
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          Commit: ${{ github.sha }}
+          Workflow: ${{ github.workflow }}
+          Job: ${{ github.job }}
 
