@@ -36,20 +36,19 @@ jobs:
       run: |
         echo "ASPNETCORE_ENVIRONMENT are > ${ASPNETCORE_ENVIRONMENT}"
         dotnet test "SecurityService.UnitTests.csproj" --configuration Release --no-build --verbosity normal --report-trx --report-trx-filename unit-test-results.trx --results-directory TestResults
-
     
-    # - name: Build Docker Images
-    #   run: |
-    #     docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
 
-    # - name: Run Integration Tests (Non UI)
-    #   run: |
-    #     dotnet test "SecurityService.IntegrationTests\SecurityService.IntegrationTests.csproj" --filter Category=PRTest  --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=nonui-test-results.trx"
+    - name: Run Integration Tests (Non UI)
+      run: |
+        dotnet test "SecurityService.IntegrationTests\SecurityService.IntegrationTests.csproj" --filter Category=PRTest  --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=nonui-test-results.trx"
 
-    # - uses: actions/upload-artifact@v4
-    #   with:
-    #     name: nonuilogs
-    #     path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4
+      with:
+        name: nonuilogs
+        path: /home/runner/trace/
 
     - name: Publish test results
       uses: dorny/test-reporter@v1
@@ -68,133 +67,133 @@ jobs:
           path: '**/TestResults/*.trx'
           retention-days: 30
 
-  # buildfirefox:
-  #   name: "Build and Unit Test Pull Requests - Firefox UI"
-  #   env:
-  #       ASPNETCORE_ENVIRONMENT: "Production"
+  buildfirefox:
+    name: "Build and Unit Test Pull Requests - Firefox UI"
+    env:
+        ASPNETCORE_ENVIRONMENT: "Production"
 
-  #   runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #   - uses: actions/checkout@v2.3.4
+    steps:
+    - uses: actions/checkout@v2.3.4
 
-  #   - name: Setup .NET
-  #     uses: actions/setup-dotnet@v4
-  #     with:
-  #       dotnet-version: 11.0.x
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 11.0.x
 
-  #   - name: Restore Nuget Packages
-  #     run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
+    - name: Restore Nuget Packages
+      run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
-  #   - name: Build Code
-  #     run: dotnet build SecurityService.slnx --configuration Release    
+    - name: Build Code
+      run: dotnet build SecurityService.slnx --configuration Release    
     
-  #   - name: Build Docker Images
-  #     run: |
-  #       docker build . --file SecurityService/Dockerfile --tag securityservice:latest
-  #       docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
 
-  #   - name: Run Integration Tests (UI Firefox)
-  #     env:
-  #       Browser: Firefox
-  #     run: |
-  #       dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest  --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=firefoxui-test-results.trx"
+    - name: Run Integration Tests (UI Firefox)
+      env:
+        Browser: Firefox
+      run: |
+        dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest  --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=firefoxui-test-results.trx"
 
-  #   - uses: actions/upload-artifact@v4
-  #     with:
-  #       name: firefoxlogs
-  #       path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4
+      with:
+        name: firefoxlogs
+        path: /home/runner/trace/
 
-  #   - name: Publish test results
-  #     uses: dorny/test-reporter@v1
-  #     if: always()
-  #     with:
-  #         name: Integration Test Results
-  #         path: '**/TestResults/*.trx'
-  #         reporter: dotnet-trx
-  #         fail-on-error: true
+    - name: Publish test results
+      uses: dorny/test-reporter@v1
+      if: always()
+      with:
+          name: Integration Test Results
+          path: '**/TestResults/*.trx'
+          reporter: dotnet-trx
+          fail-on-error: true
     
-  #   - name: Upload test results
-  #     uses: actions/upload-artifact@v4
-  #     if: always()
-  #     with:
-  #         name: integration-test-results
-  #         path: '**/TestResults/*.trx'
-  #         retention-days: 30
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+          name: integration-test-results
+          path: '**/TestResults/*.trx'
+          retention-days: 30
 
-  # buildchromeui:
-  #   name: "Build and Unit Test Pull Requests - Chrome UI"
-  #   env:
-  #       ASPNETCORE_ENVIRONMENT: "Production"
+  buildchromeui:
+    name: "Build and Unit Test Pull Requests - Chrome UI"
+    env:
+        ASPNETCORE_ENVIRONMENT: "Production"
 
-  #   runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #   - uses: actions/checkout@v2.3.4
+    steps:
+    - uses: actions/checkout@v2.3.4
 
-  #   - name: Setup .NET
-  #     uses: actions/setup-dotnet@v4
-  #     with:
-  #       dotnet-version: 11.0.x
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 11.0.x
 
-  #   - name: Restore Nuget Packages
-  #     run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
+    - name: Restore Nuget Packages
+      run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
-  #   - name: Build Code
-  #     run: dotnet build SecurityService.slnx --configuration Release
+    - name: Build Code
+      run: dotnet build SecurityService.slnx --configuration Release
    
-  #   - name: Build Docker Images
-  #     run: |
-  #       docker build . --file SecurityService/Dockerfile --tag securityservice:latest
-  #       docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
   
-  #   - name: Run Integration Tests (UI Chrome)
-  #     env:
-  #       Browser: Chrome
-  #     run: |  
-  #       dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
+    - name: Run Integration Tests (UI Chrome)
+      env:
+        Browser: Chrome
+      run: |  
+        dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest
 
-  #   - uses: actions/upload-artifact@v4
-  #     with:
-  #       name: chromelogs
-  #       path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4
+      with:
+        name: chromelogs
+        path: /home/runner/trace/
 
 
-  # buildedgeui:
-  #   name: "Build and Unit Test Pull Requests - Edge UI"
-  #   env:
-  #       ASPNETCORE_ENVIRONMENT: "Production"
+  buildedgeui:
+    name: "Build and Unit Test Pull Requests - Edge UI"
+    env:
+        ASPNETCORE_ENVIRONMENT: "Production"
 
-  #   runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
 
-  #   steps:
-  #   - uses: actions/checkout@v2.3.4
+    steps:
+    - uses: actions/checkout@v2.3.4
 
-  #   - name: Setup .NET
-  #     uses: actions/setup-dotnet@v4
-  #     with:
-  #       dotnet-version: 11.0.x
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 11.0.x
 
-  #   - name: Restore Nuget Packages
-  #     run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
+    - name: Restore Nuget Packages
+      run: dotnet restore SecurityService.slnx --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
-  #   - name: Build Code
-  #     run: dotnet build SecurityService.slnx --configuration Release
+    - name: Build Code
+      run: dotnet build SecurityService.slnx --configuration Release
     
-  #   - name: Build Docker Images
-  #     run: |
-  #       docker build . --file SecurityService/Dockerfile --tag securityservice:latest 
-  #       docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
+    - name: Build Docker Images
+      run: |
+        docker build . --file SecurityService/Dockerfile --tag securityservice:latest 
+        docker build . --file SecurityServiceTestUI/Dockerfile --tag securityservicetestui:latest
 
-  #   - name: Run Integration Tests (UI Edge)
-  #     env:
-  #       Browser: Edge
-  #       DriverPath: C:\\SeleniumWebDrivers\\EdgeDriver\\
-  #       DriverExe: msedgedriver.exe
-  #     run: |
-  #       dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest 
+    - name: Run Integration Tests (UI Edge)
+      env:
+        Browser: Edge
+        DriverPath: C:\\SeleniumWebDrivers\\EdgeDriver\\
+        DriverExe: msedgedriver.exe
+      run: |
+        dotnet test "SecurityService.OpenIdConnect.IntegrationTests\SecurityService.OpenIdConnect.IntegrationTests.csproj" --filter Category=PRTest 
 
-  #   - uses: actions/upload-artifact@v4
-  #     with:
-  #       name: edgelogs
-  #       path: /home/runner/trace/
+    - uses: actions/upload-artifact@v4
+      with:
+        name: edgelogs
+        path: /home/runner/trace/
