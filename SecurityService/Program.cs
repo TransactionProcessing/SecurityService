@@ -37,6 +37,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using TransactionProcessing.ApiDefaults;
 using TransactionProcessing.CertificateDefaults;
+using TransactionProcessing.ConfigurationService;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Logger = TransactionProcessing.Shared.Logger.Logger;
 using LogLevel = Microsoft.Extensions.Logging.LogLevel;
@@ -48,42 +49,37 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 builder.Services.AddUnionResults();
 builder.Host.UseWindowsService();
-
-builder.WebHost.ConfigureAppConfiguration((context, configBuilder) =>
+bool isIntegrationTest = builder.Environment.IsEnvironment("IntegrationTest");
+// Now get the values from the config
+IReadOnlySet<IConfigurationProvider> trackedProviders = builder.Configuration.TrackConfigurationProviders(configuration =>
 {
-    var env = context.HostingEnvironment;
+    configuration.AddConfigurationService(options => {
+        string? configServiceUrl = Environment.GetEnvironmentVariable("CONFIG_SERVICE_URL");
+        string baseAddress = string.IsNullOrWhiteSpace(configServiceUrl)
+            ? configuration["ConfigurationHost:BaseAddress"]!
+            : configServiceUrl;
+        options.BaseAddress = new Uri(baseAddress);
+        options.ServiceId = configuration["ConfigurationHost:ServiceId"]!;
+        options.ApiKey = configuration["ConfigurationHost:ApiKey"]!;
 
-    configBuilder.SetBasePath(env.ContentRootPath)
-        .AddJsonFile("hosting.json", optional: true)
-        .AddJsonFile($"hosting.{env.EnvironmentName}.json", optional: true)
-        .AddJsonFile("/home/txnproc/config/appsettings.json", optional: true, reloadOnChange: true)
-        .AddJsonFile($"/home/txnproc/config/appsettings.{env.EnvironmentName}.json", optional: true, reloadOnChange: true)
-        .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-        .AddJsonFile($"appsettings.{env.EnvironmentName}.json", optional: true, reloadOnChange: true)
-        .AddJsonFile($"/home/txnproc/config/appsettings.local.json", optional: true, reloadOnChange: true)
-        .AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true)
-        .AddEnvironmentVariables()
-        .AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["HealthMonitoring:Service:Version"] = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0"
-        });
+        if (isIntegrationTest) {
+            options.HttpClient = new HttpClient(new HttpClientHandler {
+                                                                          ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+                                                                      });
+        }
+    });
 
-    // Build a snapshot of configuration so we can use it immediately (e.g. for Sentry)
-    var builtConfig = configBuilder.Build();
+    configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+                                                                            ["HealthMonitoring:Service:Version"] =
+                                                                                Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0"
+                                                                        });
 
-    // Keep existing static usage (if you must), and initialise the ConfigurationReader now.
-    ConfigurationReader.Initialise(builder.Configuration);
-
-    // Configure Sentry on the webBuilder using the config snapshot.
-    var sentrySection = builtConfig.GetSection("SentryConfiguration");
-    if (sentrySection.Exists())
-    {
+    var sentrySection = configuration.GetSection("SentryConfiguration");
+    if (sentrySection.Exists()) {
         // Replace the condition below if you intended to only enable Sentry in certain environments.
-        if (env.IsDevelopment() == false)
-        {
-            builder.WebHost.UseSentry(o =>
-            {
-                o.Dsn = builtConfig["SentryConfiguration:Dsn"];
+        if (builder.Environment.IsDevelopment() == false) {
+            builder.WebHost.UseSentry(o => {
+                o.Dsn = configuration["SentryConfiguration:Dsn"];
                 o.SendDefaultPii = true;
                 o.MaxRequestBodySize = RequestSize.Always;
                 o.CaptureBlockingCalls = ConfigurationReader.GetValueOrDefault("SentryConfiguration", "CaptureBlockingCalls", false);
@@ -92,17 +88,17 @@ builder.WebHost.ConfigureAppConfiguration((context, configBuilder) =>
             });
         }
     }
-});
 
+    // Add any other sources you want the endpoint to include here.
+
+});
+builder.Configuration.AddEnvironmentVariables();
+ConfigurationReader.Initialise(builder.Configuration);
 builder.Services.Configure<ServiceOptions>(builder.Configuration.GetSection("ServiceOptions"));
 ServiceOptions options = new ServiceOptions();
 builder.Configuration.GetSection("ServiceOptions").Bind(options);
 
 builder.WebHost.ConfigureTransactionProcessingHttps();
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.ListenAnyIP(5001, listenOptions => listenOptions.UseHttps());
-});
 
 if (options.UseInMemoryDatabase)
 {
@@ -399,6 +395,7 @@ if (app.Environment.IsEnvironment("IntegrationTest"))
 }
 app.MapManagementEndpoints();
 app.MapOidcEndpoints();
+app.MapConfigurationEndpoint(trackedProviders);
 app.MapHealthChecks("health", new HealthCheckOptions { Predicate = _ => true, ResponseWriter = TransactionProcessing.Shared.HealthChecks.HealthCheckMiddleware.WriteResponse })
     .WithMetadata(new Microsoft.AspNetCore.Http.EndpointSummaryAttribute("Check service health"),
         new Microsoft.AspNetCore.Http.EndpointDescriptionAttribute("Runs the configured database, issuer, and messaging health checks and returns the service health result. Example: `GET /health` with `Accept: application/json`. A failing dependency is reflected in the returned health status."),

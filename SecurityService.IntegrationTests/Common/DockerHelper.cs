@@ -38,6 +38,17 @@ using System.Security.Cryptography.X509Certificates;
 
         public String AccessToken;
 
+        public override Dictionary<String, String> GetAdditionalVariables(ContainerType containerType) {
+            Dictionary<String, String> variables = base.GetAdditionalVariables(containerType);
+            if (containerType == ContainerType.CallbackHandler) {
+                variables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
+            }
+
+            variables["CONFIG_SERVICE_URL"] = $"https://{this.ConfigServiceContainerName}:{DockerPorts.ConfigServiceDockerPort}";
+
+            return variables;
+        }
+
         public override async Task StartContainersForScenarioRun(String scenarioName, DockerServices dockerServices, CancellationToken cancellationToken)
         {
             try
@@ -84,18 +95,16 @@ using System.Security.Cryptography.X509Certificates;
             }
         }
 
-        public override ContainerBuilder SetupSecurityServiceContainer()
-        {
+        public override ContainerBuilder SetupSecurityServiceContainer() {
             this.Trace("About to Start Security Container");
 
-            if (this.IntegrationTestCertificate is null)
-            {
+            if (this.IntegrationTestCertificate is null) {
                 throw new InvalidOperationException("Integration test certificate was not initialised before container setup.");
             }
 
             Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
-            environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
-            environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+            //environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+            //environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
             environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
             environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServiceDockerPort}");
             environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
@@ -112,22 +121,19 @@ using System.Security.Cryptography.X509Certificates;
             environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:password:0", "merchantClient");
             environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0", "testclient2");
             environmentVariables.Add("ServiceOptions:OAuth:EnableLegacyGrantTypes", "true");
-            environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext", this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
-            environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString($"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
-            environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
+            //environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext", this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
+            //environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString($"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
+            //environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
 
             Dictionary<String, String> additionalEnvironmentVariables = this.GetAdditionalVariables(ContainerType.SecurityService);
-            if (additionalEnvironmentVariables != null)
-            {
-                foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables)
-                {
+            if (additionalEnvironmentVariables != null) {
+                foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables) {
                     environmentVariables.Add(additionalEnvironmentVariable.Key, additionalEnvironmentVariable.Value);
                 }
             }
 
             TransactionProcessing.UnionResults.Result<(String imageName, Boolean useLatest)> imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
-            if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails)
-            {
+            if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails) {
                 throw new Exception($"Image details not found for {ContainerType.SecurityService}");
             }
 
@@ -138,12 +144,10 @@ using System.Security.Cryptography.X509Certificates;
                 .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory);
 
             Int32? hostPort = this.GetHostPort(ContainerType.SecurityService);
-            if (hostPort is null || hostPort <= 0)
-            {
+            if (hostPort is null || hostPort <= 0) {
                 securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServiceDockerPort, true);
             }
-            else
-            {
+            else {
                 securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServiceDockerPort, hostPort.Value);
             }
 
