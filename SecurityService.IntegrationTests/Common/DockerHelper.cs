@@ -95,71 +95,64 @@ using System.Security.Cryptography.X509Certificates;
             }
         }
 
-        //public override ContainerBuilder SetupSecurityServiceContainer()
-        //{
-        //    this.Trace("About to Start Security Container");
+        public override ContainerBuilder SetupSecurityServiceContainer() {
+            this.Trace("About to Start Security Container");
 
-        //    if (this.IntegrationTestCertificate is null)
-        //    {
-        //        throw new InvalidOperationException("Integration test certificate was not initialised before container setup.");
-        //    }
+            if (this.IntegrationTestCertificate is null) {
+                throw new InvalidOperationException("Integration test certificate was not initialised before container setup.");
+            }
 
-        //    Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
-        //    environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
-        //    environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
-        //    environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
-        //    environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServiceDockerPort}");
-        //    environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
-        //    environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
-        //    environmentVariables.Add("ServiceOptions:PasswordOptions:RequiredLength", "6");
-        //    environmentVariables.Add("ServiceOptions:PasswordOptions:RequireDigit", "false");
-        //    environmentVariables.Add("ServiceOptions:PasswordOptions:RequireUpperCase", "false");
-        //    environmentVariables.Add("ServiceOptions:UserOptions:RequireUniqueEmail", "false");
-        //    environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
-        //    environmentVariables.Add("ServiceOptions:SignInOptions:RequireConfirmedEmail", "false");
-        //    environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
-        //    environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
-        //    environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
-        //    environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:password:0", "merchantClient");
-        //    environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0", "testclient2");
-        //    environmentVariables.Add("ServiceOptions:OAuth:EnableLegacyGrantTypes", "true");
-        //    environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext", this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
-        //    environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString($"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
-        //    environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
+            Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
+            //environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+            //environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+            //environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
+            //environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServiceDockerPort}");
+            //environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
+            //environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
+            //environmentVariables.Add("ServiceOptions:PasswordOptions:RequiredLength", "6");
+            //environmentVariables.Add("ServiceOptions:PasswordOptions:RequireDigit", "false");
+            //environmentVariables.Add("ServiceOptions:PasswordOptions:RequireUpperCase", "false");
+            //environmentVariables.Add("ServiceOptions:UserOptions:RequireUniqueEmail", "false");
+            //environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
+            //environmentVariables.Add("ServiceOptions:SignInOptions:RequireConfirmedEmail", "false");
+            //environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
+            //environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
+            //environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
+            //environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:password:0", "merchantClient");
+            //environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0", "testclient2");
+            //environmentVariables.Add("ServiceOptions:OAuth:EnableLegacyGrantTypes", "true");
+            //environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext", this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
+            //environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString($"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
+            //environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
 
-        //    Dictionary<String, String> additionalEnvironmentVariables = this.GetAdditionalVariables(ContainerType.SecurityService);
-        //    if (additionalEnvironmentVariables != null)
-        //    {
-        //        foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables)
-        //        {
-        //            environmentVariables.Add(additionalEnvironmentVariable.Key, additionalEnvironmentVariable.Value);
-        //        }
-        //    }
+            Dictionary<String, String> additionalEnvironmentVariables = this.GetAdditionalVariables(ContainerType.SecurityService);
+            if (additionalEnvironmentVariables != null) {
+                foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables) {
+                    environmentVariables.Add(additionalEnvironmentVariable.Key, additionalEnvironmentVariable.Value);
+                }
+            }
 
-        //    TransactionProcessing.UnionResults.Result<(String imageName, Boolean useLatest)> imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
-        //    if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails)
-        //    {
-        //        throw new Exception($"Image details not found for {ContainerType.SecurityService}");
-        //    }
+            TransactionProcessing.UnionResults.Result<(String imageName, Boolean useLatest)> imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
+            if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails) {
+                throw new Exception($"Image details not found for {ContainerType.SecurityService}");
+            }
 
-        //    ContainerBuilder securityServiceContainer = new ContainerBuilder(imageDetails.Value.imageName)
-        //        .WithName(this.SecurityServiceContainerName)
-        //        .WithEnvironment(environmentVariables)
-        //        .MountHostFolder(this.HostTraceFolder)
-        //        .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory);
+            ContainerBuilder securityServiceContainer = new ContainerBuilder(imageDetails.Value.imageName)
+                .WithName(this.SecurityServiceContainerName)
+                .WithEnvironment(environmentVariables)
+                .MountHostFolder(this.HostTraceFolder)
+                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory);
 
-        //    Int32? hostPort = this.GetHostPort(ContainerType.SecurityService);
-        //    if (hostPort is null || hostPort <= 0)
-        //    {
-        //        securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServiceDockerPort, true);
-        //    }
-        //    else
-        //    {
-        //        securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServiceDockerPort, hostPort.Value);
-        //    }
+            Int32? hostPort = this.GetHostPort(ContainerType.SecurityService);
+            if (hostPort is null || hostPort <= 0) {
+                securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServiceDockerPort, true);
+            }
+            else {
+                securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServiceDockerPort, hostPort.Value);
+            }
 
-        //    return securityServiceContainer;
-        //}
+            return securityServiceContainer;
+        }
 
         public override Task CreateSubscriptions(CancellationToken cancellationToken)
         {
