@@ -106,7 +106,7 @@ using System.Security.Cryptography.X509Certificates;
             //environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
             //environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
             environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
-            //environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServiceDockerPort}");
+            environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServiceDockerPort}");
             environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
             environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
             //environmentVariables.Add("ServiceOptions:PasswordOptions:RequiredLength", "6");
