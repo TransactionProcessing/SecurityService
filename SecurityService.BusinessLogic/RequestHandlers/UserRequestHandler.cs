@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using MessagingService.Client;
 using MessagingService.DataTransferObjects;
 using Microsoft.AspNetCore.Identity;
@@ -26,7 +27,7 @@ namespace SecurityService.BusinessLogic.RequestHandlers;
 public sealed class UserRequestHandler :
     IRequestHandler<SecurityServiceCommands.CreateUserCommand, Result>,
     IRequestHandler<SecurityServiceQueries.GetUserQuery, Result<UserDetails>>,
-    IRequestHandler<SecurityServiceQueries.GetUsersQuery, Result<List<UserDetails>>>,
+    IRequestHandler<SecurityServiceQueries.GetUsersQuery, Result<PagedResponse<UserDetails>>>,
     IRequestHandler<SecurityServiceCommands.ChangeUserPasswordCommand, Result<ChangeUserPasswordResult>>,
     IRequestHandler<SecurityServiceCommands.ConfirmUserEmailAddressCommand, Result>,
     IRequestHandler<SecurityServiceCommands.SendWelcomeEmailCommand, Result>,
@@ -320,22 +321,20 @@ public sealed class UserRequestHandler :
             : Results.Ok(await this.MapAsync(user));
     }
 
-    public async Task<Result<List<UserDetails>>> Handle(SecurityServiceQueries.GetUsersQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResponse<UserDetails>>> Handle(SecurityServiceQueries.GetUsersQuery query, CancellationToken cancellationToken)
     {
-        var usersQuery = this.UserManager.Users.AsQueryable();
-        if (string.IsNullOrWhiteSpace(query.UserName) == false)
-        {
+        PaginationRequest pagination = query.Pagination ?? new();
+        if (pagination.Validate() is { } error)
+            return new Error(ErrorType.Validation, error);
+
+        var usersQuery = this.UserManager.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query.UserName))
             usersQuery = usersQuery.Where(user => user.UserName != null && user.UserName.Contains(query.UserName));
-        }
-
-        var users = await usersQuery.OrderBy(user => user.UserName).ToListAsync(cancellationToken);
+        var page = await usersQuery.OrderBy(user => user.UserName).ThenBy(user => user.Id).Paginate(pagination, cancellationToken);
         var results = new List<UserDetails>();
-        foreach (var user in users)
-        {
+        foreach (var user in page.Items)
             results.Add(await this.MapAsync(user));
-        }
-
-        return Results.Ok(results);
+        return Results.Ok(PagedResponse<UserDetails>.Create(results, pagination, page.TotalCount));
     }
 
     private async Task<UserDetails> MapAsync(ApplicationUser user)

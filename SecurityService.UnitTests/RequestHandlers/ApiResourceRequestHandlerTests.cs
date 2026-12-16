@@ -1,3 +1,4 @@
+using TransactionProcessing.Pagination;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SecurityService.BusinessLogic.Requests;
@@ -33,7 +34,7 @@ public class ApiResourceRequestHandlerTests
         getResult.Value.ShouldBeOfType<Success<ApiResourceDetails>>().Value.Scopes.ShouldContain("payments");
 
         var listResult = await mediator.Send(new SecurityServiceQueries.GetApiResourcesQuery());
-        listResult.Value.ShouldBeOfType<Success<List<ApiResourceDetails>>>().Value.ShouldHaveSingleItem();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<ApiResourceDetails>>>().Value.Items.ShouldHaveSingleItem();
     }
 
     [Fact]

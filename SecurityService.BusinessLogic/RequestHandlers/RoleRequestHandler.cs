@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SecurityService.BusinessLogic.Requests;
@@ -10,7 +11,7 @@ namespace SecurityService.BusinessLogic.RequestHandlers;
 public sealed class RoleRequestHandler :
     IRequestHandler<SecurityServiceCommands.CreateRoleCommand, Result>,
     IRequestHandler<SecurityServiceQueries.GetRoleQuery, Result<RoleDetails>>,
-    IRequestHandler<SecurityServiceQueries.GetRolesQuery, Result<List<RoleDetails>>>
+    IRequestHandler<SecurityServiceQueries.GetRolesQuery, Result<PagedResponse<RoleDetails>>>
 {
     private readonly RoleManager<IdentityRole> RoleManager;
 
@@ -49,9 +50,14 @@ public sealed class RoleRequestHandler :
             : Results.Ok(new RoleDetails(role.Id, role.Name!));
     }
 
-    public async Task<Result<List<RoleDetails>>> Handle(SecurityServiceQueries.GetRolesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResponse<RoleDetails>>> Handle(SecurityServiceQueries.GetRolesQuery query, CancellationToken cancellationToken)
     {
-        var roles = await this.RoleManager.Roles.OrderBy(role => role.Name).Select(role => new RoleDetails(role.Id, role.Name!)).ToArrayAsync(cancellationToken);
-        return Results.Ok(roles.ToList());
+        PaginationRequest pagination = query.Pagination ?? new();
+        if (pagination.Validate() is { } error)
+            return new Error(ErrorType.Validation, error);
+
+        var page = await this.RoleManager.Roles.AsNoTracking().OrderBy(role => role.Name).ThenBy(role => role.Id)
+            .Paginate(pagination, cancellationToken);
+        return Results.Ok(page.Map(role => new RoleDetails(role.Id, role.Name!)));
     }
 }

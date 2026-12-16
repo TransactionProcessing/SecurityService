@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using MediatR;
+using TransactionProcessing.Pagination;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using SecurityService.BusinessLogic.Requests;
@@ -16,7 +17,7 @@ namespace SecurityService.BusinessLogic.RequestHandlers;
 public sealed class ApiResourceRequestHandler :
     IRequestHandler<SecurityServiceCommands.CreateApiResourceCommand, Result>,
     IRequestHandler<SecurityServiceQueries.GetApiResourceQuery, Result<ApiResourceDetails>>,
-    IRequestHandler<SecurityServiceQueries.GetApiResourcesQuery, Result<List<ApiResourceDetails>>>
+    IRequestHandler<SecurityServiceQueries.GetApiResourcesQuery, Result<PagedResponse<ApiResourceDetails>>>
 {
     private readonly SecurityServiceDbContext DbContext;
     private readonly IOpenIddictScopeManager ScopeManager;
@@ -77,10 +78,15 @@ public sealed class ApiResourceRequestHandler :
         };
     }
 
-    public async Task<Result<List<ApiResourceDetails>>> Handle(SecurityServiceQueries.GetApiResourcesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResponse<ApiResourceDetails>>> Handle(SecurityServiceQueries.GetApiResourcesQuery query, CancellationToken cancellationToken)
     {
-        List<ResourceDefinition> resources = await this.DbContext.ResourceDefinitions.Where(definition => definition.Type == ResourceType.ApiResource).OrderBy(definition => definition.Name).ToListAsync(cancellationToken);
-        return Results.Ok(Factory.ConvertFrom(resources));
+        PaginationRequest pagination = query.Pagination ?? new();
+        if (pagination.Validate() is { } error)
+            return new Error(ErrorType.Validation, error);
+
+        var page = await this.DbContext.ResourceDefinitions.AsNoTracking().Where(definition => definition.Type == ResourceType.ApiResource)
+            .OrderBy(definition => definition.Name).ThenBy(definition => definition.Id).Paginate(pagination, cancellationToken);
+        return Results.Ok(page.Map(Factory.ConvertFrom));
     }
 }
 

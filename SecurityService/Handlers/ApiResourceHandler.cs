@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using SecurityService.BusinessLogic.Requests;
 using SecurityService.DataTransferObjects;
 using SecurityService.Factories;
@@ -29,14 +30,10 @@ public static class ApiResourceHandler
         return result.Map(ModelFactory.ConvertFrom);
     }
 
-    public static async Task<Result<List<ApiResourceResponse>>> GetApiResources(IMediator mediator,
-                                                      CancellationToken cancellationToken)
+    public static async Task<Result<PagedResponse<ApiResourceResponse>>> GetApiResources(IMediator mediator, [System.ComponentModel.Description("One-based page number. Defaults to 1.")] int? page, [System.ComponentModel.Description("Number of items per page. Defaults to 50; maximum 200.")] int? pageSize, CancellationToken cancellationToken)
     {
-
-        SecurityServiceQueries.GetApiResourcesQuery query = new();
-
-        Result<List<ApiResourceDetails>> result = await mediator.Send(query, cancellationToken);
-
-        return result.Map(ModelFactory.ConvertFrom);
+        SecurityServiceQueries.GetApiResourcesQuery query = new(new(page ?? 1, pageSize ?? 50));
+        Result<PagedResponse<ApiResourceDetails>> result = await mediator.Send(query, cancellationToken);
+        return result.Map(value => value.Map(ModelFactory.ConvertFrom));
     }
 }

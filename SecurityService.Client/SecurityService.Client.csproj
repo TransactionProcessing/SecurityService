@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="TransactionProcessing.ClientProxyBase" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="TransactionProcessing.Shared.Logger" />
     <PackageReference Include="TransactionProcessing.UnionResults" />
   </ItemGroup>
@@ -18,7 +19,11 @@
   <Target Name="IncludeP2PAssets">
     <ItemGroup>
       <BuildOutputInPackage Include="$(OutputPath)SecurityService.DataTransferObjects.dll" />
+      <BuildOutputInPackage Include="$(OutputPath)TransactionProcessing.Pagination.dll" />
     </ItemGroup>
   </Target>
 
+  <ItemGroup>
+    <ProjectReference Include="..\TransactionProcessing.Pagination\TransactionProcessing.Pagination.csproj" PrivateAssets="All" />
+  </ItemGroup>
 </Project>

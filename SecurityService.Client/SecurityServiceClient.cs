@@ -1,4 +1,5 @@
-﻿using TransactionProcessing.UnionResults;
+using TransactionProcessing.UnionResults;
+using TransactionProcessing.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -136,11 +137,12 @@ public class SecurityServiceClient : TransactionProcessing.ClientProxyBase.Clien
         }
     }
 
-    public async Task<Result<List<ApiResourceResponse>>> GetApiResources(String accessToken, CancellationToken cancellationToken) {
+    public async Task<Result<PagedResponse<ApiResourceResponse>>> GetApiResources(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50) {
         String requestUri = this.BuildRequestUrl("/api/apiresources");
 
         try {
-            return await this.Get<List<ApiResourceResponse>>(requestUri, accessToken, cancellationToken);
+            requestUri += (requestUri.Contains("?") ? "&" : "?") + $"page={page}&pageSize={pageSize}";
+            return await this.Get<PagedResponse<ApiResourceResponse>>(requestUri, accessToken, cancellationToken);
         }
         catch (Exception ex) {
             // An exception has occurred, add some additional information to the message
@@ -165,11 +167,12 @@ public class SecurityServiceClient : TransactionProcessing.ClientProxyBase.Clien
         }
     }
 
-    public async Task<Result<List<ApiScopeResponse>>> GetApiScopes(String accessToken, CancellationToken cancellationToken) {
+    public async Task<Result<PagedResponse<ApiScopeResponse>>> GetApiScopes(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50) {
         String requestUri = this.BuildRequestUrl("/api/apiscopes");
 
         try {
-            return await this.Get<List<ApiScopeResponse>>(requestUri, accessToken, cancellationToken);
+            requestUri += (requestUri.Contains("?") ? "&" : "?") + $"page={page}&pageSize={pageSize}";
+            return await this.Get<PagedResponse<ApiScopeResponse>>(requestUri, accessToken, cancellationToken);
         }
         catch (Exception ex) {
             // An exception has occurred, add some additional information to the message
@@ -194,11 +197,12 @@ public class SecurityServiceClient : TransactionProcessing.ClientProxyBase.Clien
         }
     }
 
-    public async Task<Result<List<ClientResponse>>> GetClients(String accessToken, CancellationToken cancellationToken) {
+    public async Task<Result<PagedResponse<ClientResponse>>> GetClients(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50) {
         String requestUri = this.BuildRequestUrl("/api/clients");
 
         try {
-            return await this.Get<List<ClientResponse>>(requestUri, accessToken, cancellationToken);
+            requestUri += (requestUri.Contains("?") ? "&" : "?") + $"page={page}&pageSize={pageSize}";
+            return await this.Get<PagedResponse<ClientResponse>>(requestUri, accessToken, cancellationToken);
         }
         catch (Exception ex) {
             // An exception has occurred, add some additional information to the message
@@ -223,11 +227,12 @@ public class SecurityServiceClient : TransactionProcessing.ClientProxyBase.Clien
         }
     }
 
-    public async Task<Result<List<IdentityResourceResponse>>> GetIdentityResources(String accessToken, CancellationToken cancellationToken) {
+    public async Task<Result<PagedResponse<IdentityResourceResponse>>> GetIdentityResources(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50) {
         String requestUri = this.BuildRequestUrl("/api/identityresources");
 
         try {
-            return await this.Get<List<IdentityResourceResponse>>(requestUri, accessToken, cancellationToken);
+            requestUri += (requestUri.Contains("?") ? "&" : "?") + $"page={page}&pageSize={pageSize}";
+            return await this.Get<PagedResponse<IdentityResourceResponse>>(requestUri, accessToken, cancellationToken);
         }
         catch (Exception ex) {
             // An exception has occurred, add some additional information to the message
@@ -252,11 +257,12 @@ public class SecurityServiceClient : TransactionProcessing.ClientProxyBase.Clien
         }
     }
 
-    public async Task<Result<List<RoleResponse>>> GetRoles(String accessToken, CancellationToken cancellationToken) {
+    public async Task<Result<PagedResponse<RoleResponse>>> GetRoles(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50) {
         String requestUri = this.BuildRequestUrl("/api/roles");
 
         try {
-            return await this.Get<List<RoleResponse>>(requestUri, accessToken, cancellationToken);
+            requestUri += (requestUri.Contains("?") ? "&" : "?") + $"page={page}&pageSize={pageSize}";
+            return await this.Get<PagedResponse<RoleResponse>>(requestUri, accessToken, cancellationToken);
         }
         catch (Exception ex) {
             // An exception has occurred, add some additional information to the message
@@ -323,16 +329,17 @@ public class SecurityServiceClient : TransactionProcessing.ClientProxyBase.Clien
         }
     }
 
-    public async Task<Result<List<UserResponse>>> GetUsers(String accessToken, String userName,
-                                                           CancellationToken cancellationToken) {
+    public async Task<Result<PagedResponse<UserResponse>>> GetUsers(String accessToken, String userName,
+                                                           CancellationToken cancellationToken, int page = 1, int pageSize = 50) {
         String requestUri = this.BuildRequestUrl("/api/users");
 
         try {
             if (string.IsNullOrEmpty(userName) == false) {
-                requestUri = $"{requestUri}?username={userName}";
+                requestUri = $"{requestUri}?userName={Uri.EscapeDataString(userName)}";
             }
 
-            return await this.Get<List<UserResponse>>(requestUri, accessToken, cancellationToken);
+            requestUri += (requestUri.Contains("?") ? "&" : "?") + $"page={page}&pageSize={pageSize}";
+            return await this.Get<PagedResponse<UserResponse>>(requestUri, accessToken, cancellationToken);
         }
         catch (Exception ex) {
             // An exception has occurred, add some additional information to the message

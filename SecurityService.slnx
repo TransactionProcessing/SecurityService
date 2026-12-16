@@ -3,6 +3,7 @@
     <File Path="Directory.Packages.props" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="TransactionProcessing.Pagination/TransactionProcessing.Pagination.csproj" />
     <Project Path="SecurityService.BusinessLogic/SecurityService.BusinessLogic.csproj" />
     <Project Path="SecurityService.Database/SecurityService.Database.csproj" />
     <Project Path="SecurityService.DataTransferObjects/SecurityService.DataTransferObjects.csproj" />

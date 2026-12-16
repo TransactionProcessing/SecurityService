@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using MediatR;
+using TransactionProcessing.Pagination;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
@@ -19,7 +20,7 @@ namespace SecurityService.BusinessLogic.RequestHandlers;
 
 public sealed class ClientRequestHandler : IRequestHandler<SecurityServiceCommands.CreateClientCommand, Result>,
                                            IRequestHandler<SecurityServiceQueries.GetClientQuery, Result<ClientDetails>>,
-                                           IRequestHandler<SecurityServiceQueries.GetClientsQuery, Result<List<ClientDetails>>> {
+                                           IRequestHandler<SecurityServiceQueries.GetClientsQuery, Result<PagedResponse<ClientDetails>>> {
     private readonly SecurityServiceDbContext DbContext;
     private readonly IOpenIddictApplicationManager ApplicationManager;
     private readonly OAuthOptions OAuthOptions;
@@ -240,10 +241,14 @@ public sealed class ClientRequestHandler : IRequestHandler<SecurityServiceComman
             : Results.Ok(Factory.ConvertFrom(definition));
     }
 
-    public async Task<Result<List<ClientDetails>>> Handle(SecurityServiceQueries.GetClientsQuery query,
-                                                          CancellationToken cancellationToken) {
-        List<ClientDefinition> definitions = await this.DbContext.ClientDefinitions.OrderBy(client => client.ClientId)
-                                                       .ToListAsync(cancellationToken);
-        return Results.Ok(definitions.Select(Factory.ConvertFrom).ToList());
+    public async Task<Result<PagedResponse<ClientDetails>>> Handle(SecurityServiceQueries.GetClientsQuery query, CancellationToken cancellationToken)
+    {
+        PaginationRequest pagination = query.Pagination ?? new();
+        if (pagination.Validate() is { } error)
+            return new Error(ErrorType.Validation, error);
+
+        var page = await this.DbContext.ClientDefinitions.AsNoTracking().OrderBy(client => client.ClientId)
+            .Paginate(pagination, cancellationToken);
+        return Results.Ok(page.Map(Factory.ConvertFrom));
     }
 }

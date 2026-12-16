@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using TransactionProcessing.Pagination;
 
 namespace SecurityService.Endpoints;
 
@@ -21,9 +22,9 @@ public static class ManagementEndpoints
             .WithResponseExample("""{"clientId":"orders-web","clientName":"Orders web app","allowedScopes":["openid","orders.read"],"allowedGrantTypes":["authorization_code"],"clientRedirectUris":["https://orders.example.com/signin-oidc"],"clientPostLogoutRedirectUris":[],"requireConsent":true,"allowOfflineAccess":false,"clientType":"confidential"}""");
         management.MapGet("/clients", Handlers.ClientHandler.GetClients).WithName("GetClients")
             .WithSummary("List client registrations")
-            .WithDescription("Returns all registered OAuth clients as an array. No pagination or query filters are currently supported. Client secrets are never included.")
-            .ProducesUnionResult<List<SecurityService.DataTransferObjects.ClientResponse>>()
-            .WithResponseExample("""[{"clientId":"orders-web","clientName":"Orders web app","allowedScopes":["openid","orders.read"],"allowedGrantTypes":["authorization_code"],"clientRedirectUris":["https://orders.example.com/signin-oidc"],"clientPostLogoutRedirectUris":[],"requireConsent":true,"allowOfflineAccess":false,"clientType":"confidential"}]""");
+            .WithDescription("Returns a numbered page. Optional page and pageSize default to 1 and 50; pageSize must be between 1 and 200. Requires management API authorization. Secrets are never included.")
+            .ProducesUnionResult<PagedResponse<SecurityService.DataTransferObjects.ClientResponse>>(400)
+            .WithResponseExample("""{"items":[{"clientId":"orders-web","clientName":"Orders web app","allowedScopes":["openid","orders.read"],"allowedGrantTypes":["authorization_code"],"clientRedirectUris":["https://orders.example.com/signin-oidc"],"clientPostLogoutRedirectUris":[],"requireConsent":true,"allowOfflineAccess":false,"clientType":"confidential"}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""");
     }
 
     private static void MapApiScopesEndpoints(RouteGroupBuilder management) {
@@ -39,9 +40,9 @@ public static class ManagementEndpoints
                   .WithResponseExample("""{"name":"orders.read","displayName":"Read orders","description":"View orders belonging to the signed-in user."}""");
         management.MapGet("/apiscopes", Handlers.ApiScopeHandler.GetApiScopes).WithName("GetApiScopes")
                   .WithSummary("List API scopes")
-                  .WithDescription("Returns every configured API scope as an array. No pagination or query filters are currently supported. Requires management API authorization.")
-                  .ProducesUnionResult<List<SecurityService.DataTransferObjects.ApiScopeResponse>>()
-                  .WithResponseExample("""[{"name":"orders.read","displayName":"Read orders","description":"View orders belonging to the signed-in user."}]""");
+                  .WithDescription("Returns a numbered page. Optional page and pageSize default to 1 and 50; pageSize must be between 1 and 200. Requires management API authorization.")
+                  .ProducesUnionResult<PagedResponse<SecurityService.DataTransferObjects.ApiScopeResponse>>(400)
+                  .WithResponseExample("""{"items":[{"name":"orders.read","displayName":"Read orders","description":"View orders belonging to the signed-in user."}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""");
     }
 
     private static void MapApiResourcesEndpoints(RouteGroupBuilder management) {
@@ -57,9 +58,9 @@ public static class ManagementEndpoints
                   .WithResponseExample("""{"name":"orders-api","displayName":"Orders API","description":"Order management service","scopes":["orders.read"],"userClaims":["sub","email"]}""");
         management.MapGet("/apiresources", Handlers.ApiResourceHandler.GetApiResources).WithName("GetApiResources")
                   .WithSummary("List API resources")
-                  .WithDescription("Returns all configured API resources as an array. Resource secrets are not returned. No pagination or query filters are currently supported.")
-                  .ProducesUnionResult<List<SecurityService.DataTransferObjects.ApiResourceResponse>>()
-                  .WithResponseExample("""[{"name":"orders-api","displayName":"Orders API","description":"Order management service","scopes":["orders.read"],"userClaims":["sub","email"]}]""");
+                  .WithDescription("Returns a numbered page. Optional page and pageSize default to 1 and 50; pageSize must be between 1 and 200. Requires management API authorization. Secrets are never included.")
+                  .ProducesUnionResult<PagedResponse<SecurityService.DataTransferObjects.ApiResourceResponse>>(400)
+                  .WithResponseExample("""{"items":[{"name":"orders-api","displayName":"Orders API","description":"Order management service","scopes":["orders.read"],"userClaims":["sub","email"]}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""");
     }
 
     private static void MapIdentityResourcesEndpoints(RouteGroupBuilder management) {
@@ -75,9 +76,9 @@ public static class ManagementEndpoints
                   .WithResponseExample("""{"name":"profile","displayName":"Profile","description":"Basic profile claims","required":false,"emphasize":false,"showInDiscoveryDocument":true,"claims":["name","given_name","family_name"]}""");
         management.MapGet("/identityresources", Handlers.IdentityResourceHandler.GetIdentityResources).WithName("GetIdentityResources")
                   .WithSummary("List identity resources")
-                  .WithDescription("Returns all configured OIDC identity resources as an array. No pagination or query filters are currently supported.")
-                  .ProducesUnionResult<List<SecurityService.DataTransferObjects.IdentityResourceResponse>>()
-                  .WithResponseExample("""[{"name":"profile","displayName":"Profile","description":"Basic profile claims","required":false,"emphasize":false,"showInDiscoveryDocument":true,"claims":["name","given_name","family_name"]}]""");
+                  .WithDescription("Returns a numbered page. Optional page and pageSize default to 1 and 50; pageSize must be between 1 and 200. Requires management API authorization.")
+                  .ProducesUnionResult<PagedResponse<SecurityService.DataTransferObjects.IdentityResourceResponse>>(400)
+                  .WithResponseExample("""{"items":[{"name":"profile","displayName":"Profile","description":"Basic profile claims","required":false,"emphasize":false,"showInDiscoveryDocument":true,"claims":["name","given_name","family_name"]}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""");
     }
 
     private static void MapRolesEndpoints(RouteGroupBuilder management) {
@@ -93,9 +94,9 @@ public static class ManagementEndpoints
                   .WithResponseExample("""{"roleId":"2f0c1d2e-3456-4789-a123-123456789abc","roleName":"OrderManager"}""");
         management.MapGet("/roles", Handlers.RoleHandler.GetRoles).WithName("GetRoles")
                   .WithSummary("List roles")
-                  .WithDescription("Returns every role as an array. No pagination or query filters are currently supported. Requires management API authorization.")
-                  .ProducesUnionResult<List<SecurityService.DataTransferObjects.RoleResponse>>()
-                  .WithResponseExample("""[{"roleId":"2f0c1d2e-3456-4789-a123-123456789abc","roleName":"OrderManager"}]""");
+                  .WithDescription("Returns a numbered page. Optional page and pageSize default to 1 and 50; pageSize must be between 1 and 200. Requires management API authorization.")
+                  .ProducesUnionResult<PagedResponse<SecurityService.DataTransferObjects.RoleResponse>>(400)
+                  .WithResponseExample("""{"items":[{"roleId":"2f0c1d2e-3456-4789-a123-123456789abc","roleName":"OrderManager"}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""");
     }
 
     private static void MapUsersEndpoints(RouteGroupBuilder management) {
@@ -111,9 +112,9 @@ public static class ManagementEndpoints
             .WithResponseExample("""{"userId":"7a0c1d2e-3456-4789-a123-123456789abc","userName":"avery.nguyen","emailAddress":"avery@example.com","phoneNumber":"+15550102020","givenName":"Avery","middleName":null,"familyName":"Nguyen","claims":{"department":"sales"},"roles":["OrderManager"],"registrationDateTime":"2026-10-22T10:30:00Z"}""");
         management.MapGet("/users", Handlers.UserHandler.GetUsers).WithName("GetUsers")
             .WithSummary("List users")
-            .WithDescription("Returns users as an array. Optionally filter by exact user name using `?userName=avery.nguyen`; omit it to return all users. No pagination is currently supported. Requires management API authorization.")
-            .ProducesUnionResult<List<SecurityService.DataTransferObjects.UserResponse>>()
-            .WithResponseExample("""[{"userId":"7a0c1d2e-3456-4789-a123-123456789abc","userName":"avery.nguyen","emailAddress":"avery@example.com","phoneNumber":"+15550102020","givenName":"Avery","middleName":null,"familyName":"Nguyen","claims":{"department":"sales"},"roles":["OrderManager"],"registrationDateTime":"2026-10-22T10:30:00Z"}]""");
+            .WithDescription("Returns a numbered page. Optional page and pageSize default to 1 and 50; pageSize must be between 1 and 200. Requires management API authorization. Optionally filter by userName.")
+            .ProducesUnionResult<PagedResponse<SecurityService.DataTransferObjects.UserResponse>>(400)
+            .WithResponseExample("""{"items":[{"userId":"7a0c1d2e-3456-4789-a123-123456789abc","userName":"avery.nguyen","emailAddress":"avery@example.com","phoneNumber":"+15550102020","givenName":"Avery","middleName":null,"familyName":"Nguyen","claims":{"department":"sales"},"roles":["OrderManager"],"registrationDateTime":"2026-10-22T10:30:00Z"}],"page":1,"pageSize":50,"totalCount":1,"totalPages":1}""");
         management.MapPut("/users/{userId}/mfa-policy", Handlers.UserHandler.RequireMfa).WithName("RequireUserMfa")
             .WithSummary("Require MFA for a user").WithDescription("Enables the MFA-required policy for the specified user. Example: `PUT /api/users/7a0c1d2e-3456-4789-a123-123456789abc/mfa-policy`. Requires management API authorization.").ProducesUnionResult(404);
         management.MapDelete("/users/{userId}/mfa-policy", Handlers.UserHandler.RemoveMfa).WithName("RemoveUserMfa")
