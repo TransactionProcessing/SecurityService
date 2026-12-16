@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using SecurityService.BusinessLogic.Requests;
@@ -13,7 +14,7 @@ namespace SecurityService.BusinessLogic.RequestHandlers;
 public sealed class ApiScopeRequestHandler :
     IRequestHandler<SecurityServiceCommands.CreateApiScopeCommand, Result>,
     IRequestHandler<SecurityServiceQueries.GetApiScopeQuery, Result<ApiScopeDetails>>,
-    IRequestHandler<SecurityServiceQueries.GetApiScopesQuery, Result<List<ApiScopeDetails>>>
+    IRequestHandler<SecurityServiceQueries.GetApiScopesQuery, Result<PagedResponse<ApiScopeDetails>>>
 {
     private readonly SecurityServiceDbContext DbContext;
     private readonly IOpenIddictScopeManager ScopeManager;
@@ -68,9 +69,14 @@ public sealed class ApiScopeRequestHandler :
             : Results.Ok(Factory.ConvertFrom(resource.Name, resource.DisplayName, resource.Description));
     }
 
-    public async Task<Result<List<ApiScopeDetails>>> Handle(SecurityServiceQueries.GetApiScopesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResponse<ApiScopeDetails>>> Handle(SecurityServiceQueries.GetApiScopesQuery query, CancellationToken cancellationToken)
     {
-        var scopes = await this.DbContext.ResourceDefinitions.Where(definition => definition.Type == ResourceType.ApiScope).OrderBy(definition => definition.Name).ToListAsync(cancellationToken);
-        return Results.Ok(Factory.ConvertFrom(scopes.Select(definition => (definition.Name, definition.DisplayName, definition.Description)).ToList()));
+        PaginationRequest pagination = query.Pagination ?? new();
+        if (pagination.Validate() is { } error)
+            return new Error(ErrorType.Validation, error);
+
+        var page = await this.DbContext.ResourceDefinitions.AsNoTracking().Where(definition => definition.Type == ResourceType.ApiScope)
+            .OrderBy(definition => definition.Name).ThenBy(definition => definition.Id).Paginate(pagination, cancellationToken);
+        return Results.Ok(page.Map(resource => Factory.ConvertFrom(resource.Name, resource.DisplayName, resource.Description)));
     }
 }

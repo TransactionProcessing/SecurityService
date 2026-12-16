@@ -1,4 +1,5 @@
-﻿using TransactionProcessing.UnionResults;
+using TransactionProcessing.UnionResults;
+using TransactionProcessing.Pagination;
 
 namespace SecurityService.IntegrationTesting.Helpers;
 
@@ -68,11 +69,11 @@ public class SecurityServiceSteps{
 
     private async Task<UserResponse> GetAndVerifyUser(CreateUserRequest request, CancellationToken cancellationToken)
     {
-        Result<List<UserResponse>> response = await this.SecurityServiceClient
+        Result<PagedResponse<UserResponse>> response = await this.SecurityServiceClient
             .GetUsers(this.AccessToken, request.EmailAddress, cancellationToken)
             .ConfigureAwait(false);
 
-        var responseValue = response.Value.ShouldBeOfType<Success<List<UserResponse>>>().Value;
+        var responseValue = response.Value.ShouldBeOfType<Success<PagedResponse<UserResponse>>>().Value.Items.ToList();
         UserResponse user = responseValue.Single();
         String expectedUserName = String.IsNullOrWhiteSpace(request.UserName)
             ? request.EmailAddress ?? String.Empty
@@ -237,9 +238,9 @@ public class SecurityServiceSteps{
         this.SecurityServiceClient.GetToken(userName, password, clientId, secret, cancellationToken);
 
     public async Task WhenIGetTheApiResourcesApiResourceDetailsAreReturnedAsFollows(List<ApiResourceResponse> expectedDetails, CancellationToken cancellationToken){
-        Result<List<ApiResourceResponse>> apiResourceDetailsListResult = await this.SecurityServiceClient.GetApiResources(this.AccessToken, cancellationToken).ConfigureAwait(false);
-        var apiResourceDetailsListResultValue = apiResourceDetailsListResult.Value.ShouldBeOfType<Success<List<ApiResourceResponse>>>().Value;
-        List<ApiResourceResponse> apiResourceDetailsList = apiResourceDetailsListResultValue;
+        Result<PagedResponse<ApiResourceResponse>> apiResourceDetailsListResult = await this.SecurityServiceClient.GetApiResources(this.AccessToken, cancellationToken).ConfigureAwait(false);
+        var apiResourceDetailsListResultValue = apiResourceDetailsListResult.Value.ShouldBeOfType<Success<PagedResponse<ApiResourceResponse>>>().Value.Items.ToList();
+        IReadOnlyList<ApiResourceResponse> apiResourceDetailsList = apiResourceDetailsListResultValue;
         AssertExpectedResults(apiResourceDetailsList, expectedDetails, resource => resource.Name);
         foreach (ApiResourceResponse apiResourceDetails in expectedDetails){
             ApiResourceResponse? foundRecord = apiResourceDetailsList.SingleOrDefault(a => a.Name == apiResourceDetails.Name);
@@ -266,8 +267,8 @@ public class SecurityServiceSteps{
     }
 
     public async Task WhenIGetTheApiScopesApiScopeDetailsAreReturnedAsFollows(List<ApiScopeResponse> expectedDetails, CancellationToken cancellationToken){
-        Result<List<ApiScopeResponse>> apiScopeDetailsListResult = await this.SecurityServiceClient.GetApiScopes(this.AccessToken, cancellationToken).ConfigureAwait(false);
-        var apiScopeDetailsListResultValue = apiScopeDetailsListResult.Value.ShouldBeOfType<Success<List<ApiScopeResponse>>>().Value;
+        Result<PagedResponse<ApiScopeResponse>> apiScopeDetailsListResult = await this.SecurityServiceClient.GetApiScopes(this.AccessToken, cancellationToken).ConfigureAwait(false);
+        var apiScopeDetailsListResultValue = apiScopeDetailsListResult.Value.ShouldBeOfType<Success<PagedResponse<ApiScopeResponse>>>().Value.Items.ToList();
 
         List<ApiScopeResponse>? apiScopeDetailsList = apiScopeDetailsListResultValue;
         AssertExpectedResults(apiScopeDetailsList!, expectedDetails, scope => scope.Name);
@@ -306,8 +307,8 @@ public class SecurityServiceSteps{
     }
 
     public async Task WhenIGetTheClientsClientsDetailsAreReturnedAsFollows(List<ClientResponse> expectedDetails, CancellationToken cancellationToken){
-        Result<List<ClientResponse>> clientDetailsListResult = await this.SecurityServiceClient.GetClients(this.AccessToken, cancellationToken).ConfigureAwait(false);
-        var clientDetailsListResultValue = clientDetailsListResult.Value.ShouldBeOfType<Success<List<ClientResponse>>>().Value;
+        Result<PagedResponse<ClientResponse>> clientDetailsListResult = await this.SecurityServiceClient.GetClients(this.AccessToken, cancellationToken).ConfigureAwait(false);
+        var clientDetailsListResultValue = clientDetailsListResult.Value.ShouldBeOfType<Success<PagedResponse<ClientResponse>>>().Value.Items.ToList();
         List<ClientResponse>? clientDetailsList = clientDetailsListResultValue;
         List<ClientResponse> expectedClientDetails = clientDetailsList!
             .Where(client => expectedDetails.Any(expected => expected.ClientId == client.ClientId))
@@ -348,8 +349,8 @@ public class SecurityServiceSteps{
     }
 
     public async Task WhenIGetTheIdentityResourcesIdentityResourceDetailsAreReturnedAsFollows(List<IdentityResourceResponse> expectedDetails, CancellationToken cancellationToken){
-        Result<List<IdentityResourceResponse>> getIdentityResourcesResult = await this.SecurityServiceClient.GetIdentityResources(this.AccessToken, cancellationToken).ConfigureAwait(false);
-        var getIdentityResourcesResultValue = getIdentityResourcesResult.Value.ShouldBeOfType<Success<List<IdentityResourceResponse>>>().Value;
+        Result<PagedResponse<IdentityResourceResponse>> getIdentityResourcesResult = await this.SecurityServiceClient.GetIdentityResources(this.AccessToken, cancellationToken).ConfigureAwait(false);
+        var getIdentityResourcesResultValue = getIdentityResourcesResult.Value.ShouldBeOfType<Success<PagedResponse<IdentityResourceResponse>>>().Value.Items.ToList();
         List<IdentityResourceResponse>? identityResourceDetailsList = getIdentityResourcesResultValue;
         AssertExpectedResults(identityResourceDetailsList!, expectedDetails, resource => resource.Name);
         foreach (IdentityResourceResponse expectedRecord in expectedDetails){
@@ -371,8 +372,8 @@ public class SecurityServiceSteps{
             result.IsSuccess().ShouldBeTrue();
         }
 
-        Result<List<RoleResponse>> roles = await this.SecurityServiceClient.GetRoles(this.AccessToken, cancellationToken);
-        var rolesValue = roles.Value.ShouldBeOfType<Success<List<RoleResponse>>>().Value;
+        Result<PagedResponse<RoleResponse>> roles = await this.SecurityServiceClient.GetRoles(this.AccessToken, cancellationToken);
+        var rolesValue = roles.Value.ShouldBeOfType<Success<PagedResponse<RoleResponse>>>().Value.Items.ToList();
 
         rolesValue.Count.ShouldBe(requests.Count);
         rolesValue.Select(role => role.RoleName).Distinct().Count().ShouldBe(rolesValue.Count);
@@ -399,8 +400,8 @@ public class SecurityServiceSteps{
 
     public async Task WhenIGetTheRolesRolesDetailsAreReturnedAsFollows(List<RoleResponse> expectedDetails, CancellationToken cancellationToken)
     {
-        Result<List<RoleResponse>> getRolesResult = await this.SecurityServiceClient.GetRoles(this.AccessToken, cancellationToken).ConfigureAwait(false);
-        var getRolesResultValue = getRolesResult.Value.ShouldBeOfType<Success<List<RoleResponse>>>().Value;
+        Result<PagedResponse<RoleResponse>> getRolesResult = await this.SecurityServiceClient.GetRoles(this.AccessToken, cancellationToken).ConfigureAwait(false);
+        var getRolesResultValue = getRolesResult.Value.ShouldBeOfType<Success<PagedResponse<RoleResponse>>>().Value.Items.ToList();
         List<RoleResponse>? rolesList = getRolesResultValue;
         AssertExpectedResults(rolesList!, expectedDetails, role => role.RoleName);
         foreach (RoleResponse expectedRecord in expectedDetails)
@@ -441,8 +442,8 @@ public class SecurityServiceSteps{
 
     public async Task WhenIGetTheUsersUsersDetailsAreReturnedAsFollows(List<UserResponse> expectedDetails, CancellationToken cancellationToken)
     {
-        Result<List<UserResponse>> getUsersResult = await this.SecurityServiceClient.GetUsers(this.AccessToken, String.Empty, cancellationToken).ConfigureAwait(false);
-        var getUsersResultValue = getUsersResult.Value.ShouldBeOfType<Success<List<UserResponse>>>().Value;
+        Result<PagedResponse<UserResponse>> getUsersResult = await this.SecurityServiceClient.GetUsers(this.AccessToken, String.Empty, cancellationToken).ConfigureAwait(false);
+        var getUsersResultValue = getUsersResult.Value.ShouldBeOfType<Success<PagedResponse<UserResponse>>>().Value.Items.ToList();
         List<UserResponse>? usersList = getUsersResultValue;
         AssertExpectedResults(usersList!, expectedDetails, user => user.UserName);
         foreach (UserResponse expectedRecord in expectedDetails)

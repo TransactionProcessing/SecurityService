@@ -1,3 +1,4 @@
+using TransactionProcessing.Pagination;
 using MessagingService.Client;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -102,9 +103,9 @@ public class UserRequestHandlerTests
         createResult.IsSuccess().ShouldBeTrue();
 
         var listResult = await mediator.Send(new SecurityServiceQueries.GetUsersQuery("ali"));
-        listResult.Value.ShouldBeOfType<Success<List<UserDetails>>>().Value.ShouldHaveSingleItem();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<UserDetails>>>().Value.Items.ShouldHaveSingleItem();
 
-        var getResult = await mediator.Send(new SecurityServiceQueries.GetUserQuery(listResult.Value.ShouldBeOfType<Success<List<UserDetails>>>().Value.First().UserId));
+        var getResult = await mediator.Send(new SecurityServiceQueries.GetUserQuery(listResult.Value.ShouldBeOfType<Success<PagedResponse<UserDetails>>>().Value.Items.First().UserId));
         getResult.IsSuccess().ShouldBeTrue();
         getResult.Value.ShouldBeOfType<Success<UserDetails>>().Value.Claims["merchant_id"].ShouldBe("1234");
 
@@ -156,7 +157,7 @@ public class UserRequestHandlerTests
         createResult.IsSuccess().ShouldBeFalse();
 
         var listResult = await mediator.Send(new SecurityServiceQueries.GetUsersQuery("alice"));
-        listResult.Value.ShouldBeOfType<Success<List<UserDetails>>>().Value.ShouldBeEmpty();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<UserDetails>>>().Value.Items.ShouldBeEmpty();
     }
 
     [Fact]

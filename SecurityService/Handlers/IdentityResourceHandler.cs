@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using SecurityService.BusinessLogic.Requests;
 using SecurityService.DataTransferObjects;
 using SecurityService.Factories;
@@ -26,11 +27,10 @@ public static class IdentityResourceHandler
         return result.Map(ModelFactory.ConvertFrom);
     }
 
-    public static async Task<Result<List<IdentityResourceResponse>>> GetIdentityResources(IMediator mediator, CancellationToken cancellationToken) {
-        SecurityServiceQueries.GetIdentityResourcesQuery query = new();
-
-        Result<List<IdentityResourceDetails>> result = await mediator.Send(query, cancellationToken);
-
-        return result.Map(ModelFactory.ConvertFrom);
+    public static async Task<Result<PagedResponse<IdentityResourceResponse>>> GetIdentityResources(IMediator mediator, [System.ComponentModel.Description("One-based page number. Defaults to 1.")] int? page, [System.ComponentModel.Description("Number of items per page. Defaults to 50; maximum 200.")] int? pageSize, CancellationToken cancellationToken)
+    {
+        SecurityServiceQueries.GetIdentityResourcesQuery query = new(new(page ?? 1, pageSize ?? 50));
+        Result<PagedResponse<IdentityResourceDetails>> result = await mediator.Send(query, cancellationToken);
+        return result.Map(value => value.Map(ModelFactory.ConvertFrom));
     }
 }

@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using SecurityService.BusinessLogic.Requests;
 using SecurityService.DataTransferObjects;
 using SecurityService.Factories;
@@ -44,11 +45,10 @@ public static class UserHandler
         return result.Map(ModelFactory.ConvertFrom);
     }
 
-    public static async Task<Result<List<UserResponse>>> GetUsers(IMediator mediator, [System.ComponentModel.Description("Optional exact sign-in name to filter by; omit or leave empty to list all users.")] string? userName, CancellationToken cancellationToken) {
-        SecurityServiceQueries.GetUsersQuery query = new(userName);
-
-        Result<List<UserDetails>> result = await mediator.Send(query, cancellationToken);
-
-        return result.Map(ModelFactory.ConvertFrom);
+    public static async Task<Result<PagedResponse<UserResponse>>> GetUsers(IMediator mediator, [System.ComponentModel.Description("Optional user name substring filter.")] string? userName, [System.ComponentModel.Description("One-based page number. Defaults to 1.")] int? page, [System.ComponentModel.Description("Number of items per page. Defaults to 50; maximum 200.")] int? pageSize, CancellationToken cancellationToken)
+    {
+        SecurityServiceQueries.GetUsersQuery query = new(userName, new(page ?? 1, pageSize ?? 50));
+        Result<PagedResponse<UserDetails>> result = await mediator.Send(query, cancellationToken);
+        return result.Map(value => value.Map(ModelFactory.ConvertFrom));
     }
 }

@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using SecurityService.BusinessLogic.Requests;
@@ -14,7 +15,7 @@ namespace SecurityService.BusinessLogic.RequestHandlers;
 public sealed class IdentityResourceRequestHandler :
     IRequestHandler<SecurityServiceCommands.CreateIdentityResourceCommand, Result>,
     IRequestHandler<SecurityServiceQueries.GetIdentityResourceQuery, Result<IdentityResourceDetails>>,
-    IRequestHandler<SecurityServiceQueries.GetIdentityResourcesQuery, Result<List<IdentityResourceDetails>>>
+    IRequestHandler<SecurityServiceQueries.GetIdentityResourcesQuery, Result<PagedResponse<IdentityResourceDetails>>>
 {
     private readonly SecurityServiceDbContext DbContext;
     private readonly IOpenIddictScopeManager ScopeManager;
@@ -73,9 +74,15 @@ public sealed class IdentityResourceRequestHandler :
             : Results.Ok(new IdentityResourceDetails(resource.Name, resource.DisplayName, resource.Description, resource.Required, resource.Emphasize, resource.ShowInDiscoveryDocument, JsonListSerializer.Deserialize(resource.ClaimsJson)));
     }
 
-    public async Task<Result<List<IdentityResourceDetails>>> Handle(SecurityServiceQueries.GetIdentityResourcesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResponse<IdentityResourceDetails>>> Handle(SecurityServiceQueries.GetIdentityResourcesQuery query, CancellationToken cancellationToken)
     {
-        var resources = await this.DbContext.ResourceDefinitions.Where(definition => definition.Type == ResourceType.IdentityResource).OrderBy(definition => definition.Name).ToListAsync(cancellationToken);
-        return Results.Ok(resources.Select(resource => new IdentityResourceDetails(resource.Name, resource.DisplayName, resource.Description, resource.Required, resource.Emphasize, resource.ShowInDiscoveryDocument, JsonListSerializer.Deserialize(resource.ClaimsJson))).ToList());
+        PaginationRequest pagination = query.Pagination ?? new();
+        if (pagination.Validate() is { } error)
+            return new Error(ErrorType.Validation, error);
+
+        var page = await this.DbContext.ResourceDefinitions.AsNoTracking().Where(definition => definition.Type == ResourceType.IdentityResource)
+            .OrderBy(definition => definition.Name).ThenBy(definition => definition.Id).Paginate(pagination, cancellationToken);
+        return Results.Ok(page.Map(resource => new IdentityResourceDetails(resource.Name, resource.DisplayName, resource.Description,
+            resource.Required, resource.Emphasize, resource.ShowInDiscoveryDocument, JsonListSerializer.Deserialize(resource.ClaimsJson))));
     }
 }

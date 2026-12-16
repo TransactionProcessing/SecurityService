@@ -1,4 +1,5 @@
-﻿using TransactionProcessing.UnionResults;
+using TransactionProcessing.UnionResults;
+using TransactionProcessing.Pagination;
 
 namespace SecurityService.Client
 {
@@ -32,21 +33,21 @@ namespace SecurityService.Client
 
         Task<Result<ApiScopeResponse>> GetApiScope(String accessToken, String apiScopeName,CancellationToken cancellationToken);
 
-        Task<Result<List<ApiResourceResponse>>> GetApiResources(String accessToken, CancellationToken cancellationToken);
+        Task<Result<PagedResponse<ApiResourceResponse>>> GetApiResources(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50);
 
-        Task<Result<List<ApiScopeResponse>>> GetApiScopes(String accessToken, CancellationToken cancellationToken);
+        Task<Result<PagedResponse<ApiScopeResponse>>> GetApiScopes(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50);
 
         Task<Result<ClientResponse>> GetClient(String accessToken, String clientId,CancellationToken cancellationToken);
 
-        Task<Result<List<ClientResponse>>> GetClients(String accessToken, CancellationToken cancellationToken);
+        Task<Result<PagedResponse<ClientResponse>>> GetClients(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50);
 
         Task<Result<IdentityResourceResponse>> GetIdentityResource(String accessToken, String identityResourceName,CancellationToken cancellationToken);
 
-        Task<Result<List<IdentityResourceResponse>>> GetIdentityResources(String accessToken, CancellationToken cancellationToken);
+        Task<Result<PagedResponse<IdentityResourceResponse>>> GetIdentityResources(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50);
 
         Task<Result<RoleResponse>> GetRole(String accessToken, String roleId,CancellationToken cancellationToken);
 
-        Task<Result<List<RoleResponse>>> GetRoles(String accessToken, CancellationToken cancellationToken);
+        Task<Result<PagedResponse<RoleResponse>>> GetRoles(String accessToken, CancellationToken cancellationToken, int page = 1, int pageSize = 50);
 
         Task<Result<TokenResponse>> GetToken(String username,
                                             String password,
@@ -64,6 +65,6 @@ namespace SecurityService.Client
                                             CancellationToken cancellationToken);
 
         Task<Result<UserResponse>> GetUser(String accessToken, String userId,CancellationToken cancellationToken);
-        Task<Result<List<UserResponse>>> GetUsers(String accessToken, String userName,CancellationToken cancellationToken);
+        Task<Result<PagedResponse<UserResponse>>> GetUsers(String accessToken, String userName,CancellationToken cancellationToken, int page = 1, int pageSize = 50);
     }
 }

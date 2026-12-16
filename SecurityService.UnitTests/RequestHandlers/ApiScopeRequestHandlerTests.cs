@@ -1,3 +1,4 @@
+using TransactionProcessing.Pagination;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SecurityService.BusinessLogic.Requests;
@@ -24,7 +25,7 @@ public class ApiScopeRequestHandlerTests
         getResult.Value.ShouldBeOfType<Success<ApiScopeDetails>>().Value.DisplayName.ShouldBe("Payments");
 
         var listResult = await mediator.Send(new SecurityServiceQueries.GetApiScopesQuery());
-        listResult.Value.ShouldBeOfType<Success<List<ApiScopeDetails>>>().Value.ShouldHaveSingleItem();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<ApiScopeDetails>>>().Value.Items.ShouldHaveSingleItem();
     }
 
     [Fact]

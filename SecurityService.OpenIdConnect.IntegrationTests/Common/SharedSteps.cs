@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TransactionProcessing.UnionResults;
+using TransactionProcessing.Pagination;
 
 namespace SecurityService.OpenIdConnect.IntegrationTests.Common
 {
@@ -75,8 +76,8 @@ namespace SecurityService.OpenIdConnect.IntegrationTests.Common
         private async Task CreateIdentityResource(CreateIdentityResourceRequest createIdentityResourceRequest,
                                                                              CancellationToken cancellationToken)
         {
-            Result<List<IdentityResourceResponse>> identityResourceListResult = await this.TestingContext.DockerHelper.SecurityServiceClient.GetIdentityResources(this.TestingContext.DockerHelper.AccessToken,cancellationToken);
-            List<IdentityResourceResponse> identityResourceList = identityResourceListResult.Value.ShouldBeOfType<Success<List<IdentityResourceResponse>>>().Value;
+            Result<PagedResponse<IdentityResourceResponse>> identityResourceListResult = await this.TestingContext.DockerHelper.SecurityServiceClient.GetIdentityResources(this.TestingContext.DockerHelper.AccessToken,cancellationToken);
+            IReadOnlyList<IdentityResourceResponse> identityResourceList = identityResourceListResult.Value.ShouldBeOfType<Success<PagedResponse<IdentityResourceResponse>>>().Value.Items.ToList();
             IdentityResourceResponse existingIdentityResource = identityResourceList?
                 .SingleOrDefault(identityResource => identityResource.Name == createIdentityResourceRequest.Name);
 

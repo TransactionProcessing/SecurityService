@@ -1,4 +1,5 @@
 using MediatR;
+using TransactionProcessing.Pagination;
 using SecurityService.BusinessLogic.Requests;
 using SecurityService.DataTransferObjects;
 using SecurityService.Factories;
@@ -28,11 +29,10 @@ public static class ApiScopeHandler
         return result.Map(ModelFactory.ConvertFrom);
     }
 
-    public static async Task<Result<List<ApiScopeResponse>>> GetApiScopes(IMediator mediator,
-                                                   CancellationToken cancellationToken) {
-        SecurityServiceQueries.GetApiScopesQuery query = new();
-        Result<List<ApiScopeDetails>> result = await mediator.Send(query, cancellationToken);
-
-        return result.Map(ModelFactory.ConvertFrom);
+    public static async Task<Result<PagedResponse<ApiScopeResponse>>> GetApiScopes(IMediator mediator, [System.ComponentModel.Description("One-based page number. Defaults to 1.")] int? page, [System.ComponentModel.Description("Number of items per page. Defaults to 50; maximum 200.")] int? pageSize, CancellationToken cancellationToken)
+    {
+        SecurityServiceQueries.GetApiScopesQuery query = new(new(page ?? 1, pageSize ?? 50));
+        Result<PagedResponse<ApiScopeDetails>> result = await mediator.Send(query, cancellationToken);
+        return result.Map(value => value.Map(ModelFactory.ConvertFrom));
     }
 }

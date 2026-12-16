@@ -1,3 +1,4 @@
+using TransactionProcessing.Pagination;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SecurityService.BusinessLogic.Requests;
@@ -20,9 +21,9 @@ public class RoleRequestHandlerTests
         createResult.IsSuccess().ShouldBeTrue();
         
         var listResult = await mediator.Send(new SecurityServiceQueries.GetRolesQuery());
-        listResult.Value.ShouldBeOfType<Success<List<RoleDetails>>>().Value.ShouldHaveSingleItem();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<RoleDetails>>>().Value.Items.ShouldHaveSingleItem();
 
-        var getResult = await mediator.Send(new SecurityServiceQueries.GetRoleQuery(listResult.Value.ShouldBeOfType<Success<List<RoleDetails>>>().Value.First().RoleId));
+        var getResult = await mediator.Send(new SecurityServiceQueries.GetRoleQuery(listResult.Value.ShouldBeOfType<Success<PagedResponse<RoleDetails>>>().Value.Items.First().RoleId));
         getResult.IsSuccess().ShouldBeTrue();
         getResult.Value.ShouldBeOfType<Success<RoleDetails>>().Value.Name.ShouldBe("admin");
     }

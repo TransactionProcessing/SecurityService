@@ -1,3 +1,4 @@
+using TransactionProcessing.Pagination;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
@@ -33,7 +34,7 @@ public class IdentityResourceRequestHandlerTests
         getResult.Value.ShouldBeOfType<Success<IdentityResourceDetails>>().Value.Claims.ShouldContain(OpenIddictConstants.Claims.GivenName);
 
         var listResult = await mediator.Send(new SecurityServiceQueries.GetIdentityResourcesQuery());
-        listResult.Value.ShouldBeOfType<Success<List<IdentityResourceDetails>>>().Value.ShouldHaveSingleItem();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<IdentityResourceDetails>>>().Value.Items.ShouldHaveSingleItem();
     }
 
     [Fact]

@@ -22,4 +22,7 @@
     <ProjectReference Include="..\SecurityService.DataTransferObjects\SecurityService.DataTransferObjects.csproj" />
     <ProjectReference Include="..\SecurityService.Models\SecurityService.Models.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TransactionProcessing.Pagination\TransactionProcessing.Pagination.csproj" />
+  </ItemGroup>
 </Project>

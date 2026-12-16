@@ -1,3 +1,4 @@
+using TransactionProcessing.Pagination;
 using System.Reflection;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +46,7 @@ public class ClientRequestHandlerTests
 
         var listResult = await mediator.Send(new SecurityServiceQueries.GetClientsQuery());
         listResult.IsSuccess().ShouldBeTrue();
-        listResult.Value.ShouldBeOfType<Success<List<ClientDetails>>>().Value.ShouldHaveSingleItem();
+        listResult.Value.ShouldBeOfType<Success<PagedResponse<ClientDetails>>>().Value.Items.ShouldHaveSingleItem();
     }
 
     [Fact]

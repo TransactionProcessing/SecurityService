@@ -27,4 +27,8 @@
     <ProjectReference Include="..\SecurityService.Models\SecurityService.Models.csproj" />
     <ProjectReference Include="..\SecurityService\SecurityService.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SecurityService.Client\SecurityService.Client.csproj" />
+    <ProjectReference Include="..\TransactionProcessing.Pagination\TransactionProcessing.Pagination.csproj" />
+  </ItemGroup>
 </Project>
