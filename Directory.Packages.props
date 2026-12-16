@@ -52,7 +52,7 @@
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
     <PackageVersion Include="TransactionProcessing.Shared" Version="2026.12.4" />
     <PackageVersion Include="TransactionProcessing.UnionResults.AspNetCore" Version="2026.12.4" />
-    <PackageVersion Include="TransactionProcessing.CertificateDefaults" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.CertificateDefaults" Version="2026.12.5" />
     <PackageVersion Include="Sentry.AspNetCore" Version="7.0.1" />
     <PackageVersion Include="NLog.Web.AspNetCore" Version="6.3.0" />
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.1" />
