@@ -13,6 +13,7 @@ using SecurityService.Authorization;
 using SecurityService.DataTransferObjects;
 using SecurityService.Database.DbContexts;
 using SecurityService.Endpoints;
+using SecurityService.IntegrationTesting.Helpers;
 using SecurityService.UnitTests.Infrastructure;
 using Shouldly;
 using TransactionProcessing.Pagination;
@@ -67,6 +68,16 @@ public sealed class ManagementPaginationHttpTests
             .Select(role => role.RoleName).ShouldBe(new[] { "Charlie" });
         using var single = await client.GetAsync($"/api/roles/{page.Items[0].RoleId}");
         single.StatusCode.ShouldBe(HttpStatusCode.OK);
+        db.Roles.RemoveRange(db.Roles);
+        await db.SaveChangesAsync();
+        var steps = new SecurityServiceSteps(sdk, "test-token");
+        var requests = Enumerable.Range(1, 55)
+            .Select(i => new CreateRoleRequest { RoleName = $"Role-{i:D2}" }).ToList();
+        var created = await steps.GivenICreateTheFollowingRoles(requests, CancellationToken.None);
+        created.Count.ShouldBe(55);
+        created.Select(role => role.Item2).Distinct().Count().ShouldBe(55);
+        await steps.WhenIGetTheRolesRolesDetailsAreReturnedAsFollows(
+            requests.Select(request => new RoleResponse { RoleName = request.RoleName }).ToList(), CancellationToken.None);
         await app.StopAsync();
     }
 }

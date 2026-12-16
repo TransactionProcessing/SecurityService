@@ -29,6 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SecurityService.Client\SecurityService.Client.csproj" />
+    <ProjectReference Include="..\SecurityService.IntegrationTesting.Helpers\SecurityService.IntegrationTesting.Helpers.csproj" />
     <ProjectReference Include="..\TransactionProcessing.Pagination\TransactionProcessing.Pagination.csproj" />
   </ItemGroup>
 </Project>
