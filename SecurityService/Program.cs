@@ -36,7 +36,6 @@ using TransactionProcessing.Shared.Serialisation;
 using System.Reflection;
 using System.Security.Cryptography;
 using TransactionProcessing.ApiDefaults;
-using TransactionProcessing.CertificateDefaults;
 using TransactionProcessing.ConfigurationService;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Logger = TransactionProcessing.Shared.Logger.Logger;
@@ -98,7 +97,7 @@ builder.Services.Configure<ServiceOptions>(builder.Configuration.GetSection("Ser
 ServiceOptions options = new ServiceOptions();
 builder.Configuration.GetSection("ServiceOptions").Bind(options);
 
-builder.WebHost.ConfigureTransactionProcessingHttps();
+SecurityServiceHttps.Configure(builder);
 
 if (options.UseInMemoryDatabase)
 {
