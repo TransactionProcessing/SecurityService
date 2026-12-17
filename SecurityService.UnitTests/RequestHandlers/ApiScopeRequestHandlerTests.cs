@@ -8,6 +8,8 @@ using SecurityService.Models;
 using TransactionProcessing.UnionResults;
 using Microsoft.EntityFrameworkCore;
 using SecurityService.Database.DbContexts;
+using SecurityService.BusinessLogic;
+using OpenIddict.Abstractions;
 using ResourceType = SecurityService.Database.Entities.ResourceType;
 
 namespace SecurityService.UnitTests.RequestHandlers;
@@ -29,6 +31,10 @@ public class ApiScopeRequestHandlerTests
         // Simulate a scope created before management definitions were recorded.
         db.ResourceDefinitions.Remove(await db.ResourceDefinitions.SingleAsync(d => d.Type == ResourceType.ApiScope && d.Name == "legacy"));
         await db.SaveChangesAsync();
+        var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
+        await ApiScopeDefinitionReconciler.ReconcileAsync(db, scopeManager, CancellationToken.None);
+        await ApiScopeDefinitionReconciler.ReconcileAsync(db, scopeManager, CancellationToken.None);
+        (await db.ResourceDefinitions.CountAsync(d => d.Type == ResourceType.ApiScope)).ShouldBe(2);
 
         var get = await mediator.Send(new SecurityServiceQueries.GetApiScopeQuery("legacy"));
         get.Value.ShouldBeOfType<Success<ApiScopeDetails>>().Value.DisplayName.ShouldBe("legacy");
