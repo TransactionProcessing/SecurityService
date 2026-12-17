@@ -17,6 +17,8 @@ namespace SecurityService.UnitTests.Infrastructure;
 
 public static class TestServiceProviderFactory
 {
+    static TestServiceProviderFactory() => TestStaticLogger.Initialize();
+
     public static ServiceProvider Create(
         string databaseName,
         UserManager<ApplicationUser>? userManager = null,
