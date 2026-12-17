@@ -9,6 +9,7 @@ using TransactionProcessing.UnionResults;
 using Microsoft.EntityFrameworkCore;
 using SecurityService.Database.DbContexts;
 using SecurityService.BusinessLogic;
+using SecurityService.BusinessLogic.Oidc;
 using OpenIddict.Abstractions;
 using ResourceType = SecurityService.Database.Entities.ResourceType;
 
@@ -16,6 +17,22 @@ namespace SecurityService.UnitTests.RequestHandlers;
 
 public class ApiScopeRequestHandlerTests
 {
+    [Fact]
+    public async Task BuildScopeDisplay_WhenResourceSharesScopeName_UsesScopeMetadata()
+    {
+        using var provider = TestServiceProviderFactory.Create(nameof(BuildScopeDisplay_WhenResourceSharesScopeName_UsesScopeMetadata));
+        using var scope = provider.CreateScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var db = scope.ServiceProvider.GetRequiredService<SecurityServiceDbContext>();
+        (await mediator.Send(new SecurityServiceCommands.CreateApiScopeCommand("payments", "Payment access", "Scope description"))).IsSuccess().ShouldBeTrue();
+        (await mediator.Send(new SecurityServiceCommands.CreateApiResourceCommand("payments", "Payment API", "Resource description", null, ["payments"], []))).IsSuccess().ShouldBeTrue();
+
+        var display = await OidcHelpers.BuildScopeDisplay(["payments"], db, CancellationToken.None);
+        var item = display.ApiScopes.ShouldHaveSingleItem();
+        item.DisplayName.ShouldBe("Payment access");
+        item.Description.ShouldBe("Scope description");
+    }
+
     [Fact]
     public async Task ResourceScopes_AreListedAndRetrievedWithoutDuplicates_IncludingLegacyScopes()
     {
