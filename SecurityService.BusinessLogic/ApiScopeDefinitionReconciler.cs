@@ -16,6 +16,7 @@ public static class ApiScopeDefinitionReconciler
         var existingNames = (await dbContext.ResourceDefinitions.AsNoTracking()
             .Where(definition => definition.Type == ResourceType.ApiScope)
             .Select(definition => definition.Name).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        List<ResourceDefinition> pending = [];
 
         foreach (var name in scopeLists.SelectMany(JsonListSerializer.Deserialize).Distinct(StringComparer.Ordinal))
         {
@@ -24,12 +25,36 @@ public static class ApiScopeDefinitionReconciler
             if (scope is null) continue;
             OpenIddictScopeDescriptor descriptor = new();
             await scopeManager.PopulateAsync(descriptor, scope, cancellationToken);
-            dbContext.ResourceDefinitions.Add(new ResourceDefinition {
+            pending.Add(new ResourceDefinition {
                 Id = Guid.NewGuid(), Name = name, DisplayName = descriptor.DisplayName,
                 Description = descriptor.Description, Type = ResourceType.ApiScope
             });
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.ResourceDefinitions.AddRange(pending);
+        while (pending.Count > 0)
+        {
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateException ex) when (ex.Entries.Count > 0 && ex.Entries.All(entry =>
+                entry.Entity is ResourceDefinition definition && pending.Contains(definition)))
+            {
+                // A competing instance may have inserted some of the same definitions.
+                var persistedNames = (await dbContext.ResourceDefinitions.AsNoTracking()
+                    .Where(definition => definition.Type == ResourceType.ApiScope)
+                    .Select(definition => definition.Name).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+                var duplicates = pending.Where(definition => persistedNames.Contains(definition.Name)).ToList();
+                if (duplicates.Count == 0) throw;
+
+                foreach (var duplicate in duplicates)
+                {
+                    dbContext.Entry(duplicate).State = EntityState.Detached;
+                    pending.Remove(duplicate);
+                }
+            }
+        }
     }
 }
