@@ -164,7 +164,7 @@ public static class OidcHelpers
             .Where(scopeName => definitions.Any(resource => resource.Name == scopeName && resource.Type == ResourceType.IdentityResource) == false)
             .Select(scopeName =>
             {
-                var definition = definitions.SingleOrDefault(resource => resource.Name == scopeName);
+                var definition = definitions.SingleOrDefault(resource => resource.Name == scopeName && resource.Type == ResourceType.ApiScope);
                 return new ScopeDisplayItem(scopeName, definition?.DisplayName ?? scopeName, definition?.Description, false, definition?.Emphasize ?? false);
             })
             .OrderBy(scope => scope.Name)

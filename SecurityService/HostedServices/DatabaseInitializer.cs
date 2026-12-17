@@ -53,6 +53,9 @@ public sealed class DatabaseInitializer : IHostedService
                 }
             }
 
+            await ApiScopeDefinitionReconciler.ReconcileAsync(dbContext,
+                scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>(), cancellationToken);
+
             await this.SynchronizeApplicationPermissionsAsync(scope.ServiceProvider, dbContext, cancellationToken);
 
             ManagementBootstrapper bootstrapper = scope.ServiceProvider.GetRequiredService<ManagementBootstrapper>();
