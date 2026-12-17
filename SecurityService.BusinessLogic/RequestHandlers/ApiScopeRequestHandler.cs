@@ -6,6 +6,7 @@ using SecurityService.BusinessLogic.Requests;
 using SecurityService.Database.DbContexts;
 using SecurityService.Database.Entities;
 using SecurityService.Models;
+using TransactionProcessing.Shared.Logger;
 using TransactionProcessing.UnionResults;
 using ResourceType = SecurityService.Database.Entities.ResourceType;
 
@@ -45,7 +46,26 @@ public sealed class ApiScopeRequestHandler :
             Description = command.Description
         };
 
-        await this.ScopeManager.CreateAsync(descriptor, cancellationToken);
+        try
+        {
+            await this.ScopeManager.CreateAsync(descriptor, cancellationToken);
+        }
+        catch (OpenIddictExceptions.ValidationException)
+        {
+            // Recheck for a scope created after the initial lookup.
+            bool duplicate = await this.ScopeManager.FindByNameAsync(command.Name, cancellationToken) is not null;
+            string detail = duplicate
+                ? "An API scope with this name already exists."
+                : command.Name.Contains(' ')
+                    ? "Scope names cannot contain spaces."
+                    : "OpenIddict rejected the scope definition.";
+
+            // OpenIddict validation messages can contain arbitrary custom validator data.
+            Logger.LogWarning("API scope creation failed for {ScopeName}: {ValidationDetail}",
+                SanitizeScopeName(command.Name), detail);
+
+            return duplicate ? Results.Conflict(detail) : Results.Validation(detail);
+        }
 
         var resource = new ResourceDefinition
         {
@@ -61,6 +81,9 @@ public sealed class ApiScopeRequestHandler :
 
         return Results.Ok();
     }
+
+    private static string SanitizeScopeName(string name) =>
+        new(name.Take(128).Select(character => char.IsControl(character) ? '_' : character).ToArray());
 
     public async Task<Result<ApiScopeDetails>> Handle(SecurityServiceQueries.GetApiScopeQuery query, CancellationToken cancellationToken)
     {
