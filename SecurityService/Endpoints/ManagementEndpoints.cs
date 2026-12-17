@@ -32,7 +32,7 @@ public static class ManagementEndpoints
                   .WithSummary("Create an API scope")
                   .WithDescription("Registers a named permission that clients can request in access tokens. Requires management API authorization. Invalid input returns 400; a duplicate name may return 409.")
                   .WithRequestExample("""{"name":"orders.read","displayName":"Read orders","description":"View orders belonging to the signed-in user."}""")
-                  .ProducesUnionResult(404, 409);
+                  .ProducesUnionResult(400, 409);
         management.MapGet("/apiscopes/{name}", Handlers.ApiScopeHandler.GetApiScope).WithName("GetApiScope")
                   .WithSummary("Get an API scope")
                   .WithDescription("Returns one API scope by its exact, case-sensitive configured name. Returns 404 when no scope has that name. Requires management API authorization.")
