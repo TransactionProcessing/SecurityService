@@ -50,6 +50,13 @@ public sealed class ApiResourceRequestHandler :
                 descriptor.Resources.Add(command.Name);
                 await this.ScopeManager.UpdateAsync(scope, descriptor, cancellationToken);
             }
+
+            if (!await this.DbContext.ResourceDefinitions.AnyAsync(definition => definition.Name == scopeName && definition.Type == ResourceType.ApiScope, cancellationToken)) {
+                this.DbContext.ResourceDefinitions.Add(new ResourceDefinition {
+                    Id = Guid.NewGuid(), Name = scopeName, DisplayName = descriptor.DisplayName,
+                    Description = descriptor.Description, Type = ResourceType.ApiScope
+                });
+            }
         }
 
         ResourceDefinition resource = new() {
@@ -106,7 +113,7 @@ public static class Factory
         return results;
     }
 
-    public static ApiScopeDetails ConvertFrom(String name, String displayName, String description)
+    public static ApiScopeDetails ConvertFrom(String name, String? displayName, String? description)
     {
         return new ApiScopeDetails(name, displayName, description);
     }
