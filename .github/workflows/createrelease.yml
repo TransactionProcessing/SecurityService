@@ -100,22 +100,8 @@ jobs:
         run: |
           $serviceName = "Transaction Processing - Security Service"
           $servicePath = "C:\txnproc\transactionprocessing\securityservice\SecurityService.exe"
-          $configurationPath = "C:\txnproc\transactionprocessing\securityservice\appsettings.local.json"
-          $configuration = @{
-            ConnectionStrings = @{
-              AuthenticationDbContext = $env:AUTHENTICATION_DB_CONNECTION_STRING
-            }
-          } | ConvertTo-Json -Depth 5
-          [System.IO.File]::WriteAllText($configurationPath, $configuration, [System.Text.UTF8Encoding]::new($false))
-          icacls $configurationPath /inheritance:r /grant:r "*S-1-5-18:(R)" "*S-1-5-32-544:(M)"
-          if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to the deployment configuration file." }
+                   
           New-Service -Name $serviceName -BinaryPathName $servicePath -Description $serviceName -DisplayName $serviceName -StartupType Automatic
-          $serviceKey = "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName"
-          $serviceEnvironment = @(
-            "ServiceOptions__KestrelOptions__Path=$($env:SECURITYSERVICE_CERTIFICATE_PATH)",
-            "ServiceOptions__KestrelOptions__Password=$($env:SECURITYSERVICE_CERTIFICATE_PASSWORD)"
-          )
-          New-ItemProperty -Path $serviceKey -Name Environment -PropertyType MultiString -Value $serviceEnvironment -Force | Out-Null
           Start-Service -Name $serviceName
 
   deployproduction:
@@ -147,20 +133,6 @@ jobs:
         run: |
           $serviceName = "Transaction Processing - Security Service"
           $servicePath = "C:\txnproc\transactionprocessing\securityservice\SecurityService.exe"
-          $configurationPath = "C:\txnproc\transactionprocessing\securityservice\appsettings.local.json"
-          $configuration = @{
-            ConnectionStrings = @{
-              AuthenticationDbContext = $env:AUTHENTICATION_DB_CONNECTION_STRING
-            }
-          } | ConvertTo-Json -Depth 5
-          [System.IO.File]::WriteAllText($configurationPath, $configuration, [System.Text.UTF8Encoding]::new($false))
-          icacls $configurationPath /inheritance:r /grant:r "*S-1-5-18:(R)" "*S-1-5-32-544:(M)"
-          if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to the deployment configuration file." }
+                   
           New-Service -Name $serviceName -BinaryPathName $servicePath -Description $serviceName -DisplayName $serviceName -StartupType Automatic
-          $serviceKey = "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName"
-          $serviceEnvironment = @(
-            "ServiceOptions__KestrelOptions__Path=$($env:SECURITYSERVICE_CERTIFICATE_PATH)",
-            "ServiceOptions__KestrelOptions__Password=$($env:SECURITYSERVICE_CERTIFICATE_PASSWORD)"
-          )
-          New-ItemProperty -Path $serviceKey -Name Environment -PropertyType MultiString -Value $serviceEnvironment -Force | Out-Null
-          Start-Service -Name $serviceName      
+          Start-Service -Name $serviceName
