@@ -226,7 +226,7 @@ namespace SecurityService.IntergrationTests.Common
 
             var clientDetails = ("estateUIClient", "Secret1");
             Dictionary<String, String> environmentVariables = new Dictionary<String, String>();
-            environmentVariables.Add($"AppSettings:Authority", $"https://identity-server:{this.HostPorts[ContainerType.SecurityService]}");
+            environmentVariables.Add($"AppSettings:Authority", $"https://identity-server:{DockerPorts.SecurityServicePort}");
             environmentVariables.Add($"AppSettings:ClientId",clientDetails.Item1);
             environmentVariables.Add($"AppSettings:ClientSecret",clientDetails.Item2);
             environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate!.GetContainerCertificatePath());
