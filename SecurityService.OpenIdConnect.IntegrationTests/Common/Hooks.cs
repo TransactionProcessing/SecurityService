@@ -77,6 +77,7 @@ namespace SecurityService.IntergrationTests.Common
                 options.AddArguments("disable-infobars");
                 options.AddArguments("--disable-extensions");
                 options.AddArguments("--window-size=1280x1024");
+                options.AddArguments("--host-resolver-rules=MAP identity-server 127.0.0.1");
                 options.AcceptInsecureCertificates = true;
                 await Retry.For(async () =>
                                 {

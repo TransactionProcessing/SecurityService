@@ -10,6 +10,7 @@ namespace SecurityService.IntergrationTests.Common
     using Client;
     using TransactionProcessing.Shared.HealthChecks;
     using TransactionProcessing.Shared.IntegrationTesting;
+    using TransactionProcessing.Shared.IntegrationTesting.TestContainers;
     using TransactionProcessing.Shared.Serialisation;
     using Shouldly;
     using System;
@@ -122,7 +123,6 @@ namespace SecurityService.IntergrationTests.Common
                 this.AccessToken = accessToken;
 
                 DockerHelper.AddEntryToHostsFile("127.0.0.1", this.ContainerNames[ContainerType.SecurityService]);
-                DockerHelper.AddEntryToHostsFile("localhost", this.ContainerNames[ContainerType.SecurityService]);
         }
 
         protected async Task DoTestUIHealthCheck()
@@ -250,6 +250,54 @@ namespace SecurityService.IntergrationTests.Common
             return securityServiceTestUIContainer;
         }
         
+        public override ContainerBuilder ConfigureSecurityServiceContainer()
+        {
+            if (this.IntegrationTestCertificate is null)
+            {
+                throw new InvalidOperationException("Integration test certificate was not initialised before container setup.");
+            }
+
+            Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
+            String origin = $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}";
+            environmentVariables.Add("ServiceOptions:PublicOrigin", origin);
+            environmentVariables.Add("ServiceOptions:IssuerUrl", origin);
+            environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
+            environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServicePort}");
+            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
+            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
+            environmentVariables.Add("ServiceOptions:PasswordOptions:RequiredLength", "6");
+            environmentVariables.Add("ServiceOptions:PasswordOptions:RequireDigit", "false");
+            environmentVariables.Add("ServiceOptions:PasswordOptions:RequireUpperCase", "false");
+            environmentVariables.Add("ServiceOptions:UserOptions:RequireUniqueEmail", "false");
+            environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
+            environmentVariables.Add("ServiceOptions:SignInOptions:RequireConfirmedEmail", "false");
+            environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
+            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
+            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
+            environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:password:0", "merchantClient");
+            environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0", "testclient2");
+            environmentVariables.Add("ServiceOptions:OAuth:EnableLegacyGrantTypes", "true");
+
+            foreach (KeyValuePair<String, String> variable in this.GetAdditionalVariables(ContainerType.SecurityService))
+            {
+                environmentVariables.Add(variable.Key, variable.Value);
+            }
+
+            var imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
+            if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails)
+            {
+                throw new InvalidOperationException($"Image details not found for {ContainerType.SecurityService}");
+            }
+
+            // The browser and the UI container both use the same issuer URL.
+            return new ContainerBuilder(imageDetails.Value.imageName)
+                .WithName(this.ContainerNames[ContainerType.SecurityService])
+                .WithEnvironment(environmentVariables)
+                .WithPortBinding(DockerPorts.SecurityServicePort, DockerPorts.SecurityServicePort)
+                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+                .MountHostFolder(this.HostTraceFolder);
+        }
+
         //public override ContainerBuilder SetupSecurityServiceContainer()
         //{
         //    this.Trace("About to Start Security Container");
