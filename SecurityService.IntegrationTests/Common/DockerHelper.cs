@@ -75,8 +75,8 @@ using System.Security.Cryptography.X509Certificates;
             }
 
             Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
-            //environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
-            //environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+            environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}");
+            environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}");
             environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
             environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServicePort}");
             environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
