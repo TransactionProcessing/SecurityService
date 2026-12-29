@@ -75,24 +75,22 @@ using System.Security.Cryptography.X509Certificates;
             }
 
             Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
-            environmentVariables.Add("ServiceOptions:PublicOrigin", $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}");
-            environmentVariables.Add("ServiceOptions:IssuerUrl", $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}");
-            environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
-            environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServicePort}");
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
-            environmentVariables.Add("ServiceOptions:PasswordOptions:RequiredLength", "6");
-            environmentVariables.Add("ServiceOptions:PasswordOptions:RequireDigit", "false");
-            environmentVariables.Add("ServiceOptions:PasswordOptions:RequireUpperCase", "false");
-            environmentVariables.Add("ServiceOptions:UserOptions:RequireUniqueEmail", "false");
-            environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
-            environmentVariables.Add("ServiceOptions:SignInOptions:RequireConfirmedEmail", "false");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
-            environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:password:0", "merchantClient");
-            environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0", "testclient2");
-            environmentVariables.Add("ServiceOptions:OAuth:EnableLegacyGrantTypes", "true");
+            environmentVariables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
+            environmentVariables["urls"] = $"https://*:{DockerPorts.SecurityServicePort}";
+            environmentVariables["ServiceOptions:KestrelOptions:Path"] = this.IntegrationTestCertificate.GetContainerCertificatePath();
+            environmentVariables["ServiceOptions:KestrelOptions:Password"] = this.IntegrationTestCertificate.Password;
+            environmentVariables["ServiceOptions:PasswordOptions:RequiredLength"] = "6";
+            environmentVariables["ServiceOptions:PasswordOptions:RequireDigit"] = "false";
+            environmentVariables["ServiceOptions:PasswordOptions:RequireUpperCase"] = "false";
+            environmentVariables["ServiceOptions:UserOptions:RequireUniqueEmail"] = "false";
+            environmentVariables["ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers"] = "true";
+            environmentVariables["ServiceOptions:SignInOptions:RequireConfirmedEmail"] = "false";
+            environmentVariables["ServiceOptions:ManagementBootstrap:Enabled"] = "true";
+            environmentVariables["ServiceOptions:ManagementBootstrap:ClientId"] = "management-bootstrap";
+            environmentVariables["ServiceOptions:ManagementBootstrap:ClientSecret"] = "management-bootstrap-secret";
+            environmentVariables["ServiceOptions:OAuth:LegacyGrantTypeClients:password:0"] = "merchantClient";
+            environmentVariables["ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0"] = "testclient2";
+            environmentVariables["ServiceOptions:OAuth:EnableLegacyGrantTypes"] = "true";
             //environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext", this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
             //environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString($"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
             //environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
@@ -100,9 +98,12 @@ using System.Security.Cryptography.X509Certificates;
             Dictionary<String, String> additionalEnvironmentVariables = this.GetAdditionalVariables(ContainerType.SecurityService);
             if (additionalEnvironmentVariables != null) {
                 foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables) {
-                    environmentVariables.Add(additionalEnvironmentVariable.Key, additionalEnvironmentVariable.Value);
+                    environmentVariables[additionalEnvironmentVariable.Key] = additionalEnvironmentVariable.Value;
                 }
             }
+
+            environmentVariables["ServiceOptions:PublicOrigin"] = $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}";
+            environmentVariables["ServiceOptions:IssuerUrl"] = $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}";
 
             TransactionProcessing.UnionResults.Result<(String imageName, Boolean useLatest)> imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
             if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails) {

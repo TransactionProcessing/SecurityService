@@ -259,35 +259,37 @@ namespace SecurityService.IntergrationTests.Common
 
             Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
             String origin = $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}";
-            environmentVariables.Add("ServiceOptions:PublicOrigin", origin);
-            environmentVariables.Add("ServiceOptions:IssuerUrl", origin);
-            environmentVariables.Add("ASPNETCORE_ENVIRONMENT", "IntegrationTest");
-            environmentVariables.Add("urls", $"https://*:{DockerPorts.SecurityServicePort}");
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
-            environmentVariables.Add("ServiceOptions:PasswordOptions:RequiredLength", "6");
-            environmentVariables.Add("ServiceOptions:PasswordOptions:RequireDigit", "false");
-            environmentVariables.Add("ServiceOptions:PasswordOptions:RequireUpperCase", "false");
-            environmentVariables.Add("ServiceOptions:UserOptions:RequireUniqueEmail", "false");
-            environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
-            environmentVariables.Add("ServiceOptions:SignInOptions:RequireConfirmedEmail", "false");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
-            environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:password:0", "merchantClient");
-            environmentVariables.Add("ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0", "testclient2");
-            environmentVariables.Add("ServiceOptions:OAuth:EnableLegacyGrantTypes", "true");
+            environmentVariables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
+            environmentVariables["urls"] = $"https://*:{DockerPorts.SecurityServicePort}";
+            environmentVariables["ServiceOptions:KestrelOptions:Path"] = this.IntegrationTestCertificate.GetContainerCertificatePath();
+            environmentVariables["ServiceOptions:KestrelOptions:Password"] = this.IntegrationTestCertificate.Password;
+            environmentVariables["ServiceOptions:PasswordOptions:RequiredLength"] = "6";
+            environmentVariables["ServiceOptions:PasswordOptions:RequireDigit"] = "false";
+            environmentVariables["ServiceOptions:PasswordOptions:RequireUpperCase"] = "false";
+            environmentVariables["ServiceOptions:UserOptions:RequireUniqueEmail"] = "false";
+            environmentVariables["ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers"] = "true";
+            environmentVariables["ServiceOptions:SignInOptions:RequireConfirmedEmail"] = "false";
+            environmentVariables["ServiceOptions:ManagementBootstrap:Enabled"] = "true";
+            environmentVariables["ServiceOptions:ManagementBootstrap:ClientId"] = "management-bootstrap";
+            environmentVariables["ServiceOptions:ManagementBootstrap:ClientSecret"] = "management-bootstrap-secret";
+            environmentVariables["ServiceOptions:OAuth:LegacyGrantTypeClients:password:0"] = "merchantClient";
+            environmentVariables["ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0"] = "testclient2";
+            environmentVariables["ServiceOptions:OAuth:EnableLegacyGrantTypes"] = "true";
 
             foreach (KeyValuePair<String, String> variable in this.GetAdditionalVariables(ContainerType.SecurityService))
             {
-                environmentVariables.Add(variable.Key, variable.Value);
+                environmentVariables[variable.Key] = variable.Value;
             }
+
+            environmentVariables["ServiceOptions:PublicOrigin"] = origin;
+            environmentVariables["ServiceOptions:IssuerUrl"] = origin;
 
             var imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
             if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails)
             {
                 throw new InvalidOperationException($"Image details not found for {ContainerType.SecurityService}");
             }
+
 
             // The browser and the UI container both use the same issuer URL.
             return new ContainerBuilder(imageDetails.Value.imageName)
