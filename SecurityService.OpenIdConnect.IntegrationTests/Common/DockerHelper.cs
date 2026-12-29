@@ -100,6 +100,8 @@ namespace SecurityService.IntergrationTests.Common
         {
             this.Trace($"Test Id is {this.TestId} and Scenario {scenarioName}");
 
+            this._httpsTestCertificate = SecurityService.IntegrationTesting.Helpers.IntegrationTestCertificate.Create();
+
                 await base.StartContainersForScenarioRun(scenarioName,dockerServices, cancellationToken);
 
                 if (this.IntegrationTestCertificate is null)
@@ -123,6 +125,19 @@ namespace SecurityService.IntergrationTests.Common
                 this.AccessToken = accessToken;
 
                 DockerHelper.AddEntryToHostsFile("127.0.0.1", this.ContainerNames[ContainerType.SecurityService]);
+        }
+
+        public override async Task StopContainersForScenarioRun(DockerServices dockerServices)
+        {
+            try
+            {
+                await base.StopContainersForScenarioRun(dockerServices).ConfigureAwait(false);
+            }
+            finally
+            {
+                this._httpsTestCertificate?.Dispose();
+                this._httpsTestCertificate = null;
+            }
         }
 
         protected async Task DoTestUIHealthCheck()
@@ -231,9 +246,10 @@ namespace SecurityService.IntergrationTests.Common
             environmentVariables.Add($"AppSettings:Authority", $"https://identity-server:{DockerPorts.SecurityServicePort}");
             environmentVariables.Add($"AppSettings:ClientId",clientDetails.Item1);
             environmentVariables.Add($"AppSettings:ClientSecret",clientDetails.Item2);
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate!.GetContainerCertificatePath());
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
-            environmentVariables.Add("SSL_CERT_FILE", $"{this.IntegrationTestCertificate.ContainerCertificateDirectory}/integration-root.crt");
+            var certificate = this._httpsTestCertificate ?? throw new InvalidOperationException("UI test certificate was not initialised.");
+            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", certificate.GetContainerCertificatePath());
+            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", certificate.Password);
+            environmentVariables.Add("SSL_CERT_FILE", certificate.ContainerRootCertificatePath);
             //environmentVariables.Add("urls","https://*:5004");
             environmentVariables.Add("Logging:LogLevel:Microsoft","Information");
             environmentVariables.Add("Logging:LogLevel:Default","Information");
@@ -244,7 +260,7 @@ namespace SecurityService.IntergrationTests.Common
             ContainerBuilder securityServiceTestUIContainer = new ContainerBuilder("securityservicetestui")
                 .WithName(this.SecurityServiceTestUIContainerName)
                 .WithEnvironment(environmentVariables)
-                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+                .WithResourceMapping(certificate.CertificateDirectory, certificate.ContainerCertificateDirectory)
                 .WithPortBinding(5004, true);
 
             return securityServiceTestUIContainer;
@@ -261,8 +277,9 @@ namespace SecurityService.IntergrationTests.Common
             String origin = $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}";
             environmentVariables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
             environmentVariables["urls"] = $"https://*:{DockerPorts.SecurityServicePort}";
-            environmentVariables["ServiceOptions:KestrelOptions:Path"] = this.IntegrationTestCertificate.GetContainerCertificatePath();
-            environmentVariables["ServiceOptions:KestrelOptions:Password"] = this.IntegrationTestCertificate.Password;
+            var certificate = this._httpsTestCertificate ?? throw new InvalidOperationException("UI test certificate was not initialised.");
+            environmentVariables["ServiceOptions:KestrelOptions:Path"] = certificate.GetContainerCertificatePath();
+            environmentVariables["ServiceOptions:KestrelOptions:Password"] = certificate.Password;
             environmentVariables["ServiceOptions:PasswordOptions:RequiredLength"] = "6";
             environmentVariables["ServiceOptions:PasswordOptions:RequireDigit"] = "false";
             environmentVariables["ServiceOptions:PasswordOptions:RequireUpperCase"] = "false";
@@ -296,7 +313,7 @@ namespace SecurityService.IntergrationTests.Common
                 .WithName(this.ContainerNames[ContainerType.SecurityService])
                 .WithEnvironment(environmentVariables)
                 .WithPortBinding(DockerPorts.SecurityServicePort, DockerPorts.SecurityServicePort)
-                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+                .WithResourceMapping(certificate.CertificateDirectory, certificate.ContainerCertificateDirectory)
                 .MountHostFolder(this.HostTraceFolder);
         }
 
@@ -360,14 +377,14 @@ namespace SecurityService.IntergrationTests.Common
 
         private HttpClient CreateHttpClient()
         {
-            if (this.IntegrationTestCertificate is null)
+            if (this._httpsTestCertificate is null)
             {
                 throw new InvalidOperationException("Integration test certificate was not initialised before HttpClient creation.");
             }
 
             using X509Certificate2 expectedCertificate = X509CertificateLoader.LoadPkcs12FromFile(
-                this.IntegrationTestCertificate.ServerCertificatePath,
-                this.IntegrationTestCertificate.Password,
+                this._httpsTestCertificate.ServerCertificatePath,
+                this._httpsTestCertificate.Password,
                 X509KeyStorageFlags.EphemeralKeySet);
             String expectedThumbprint = expectedCertificate.Thumbprint;
 

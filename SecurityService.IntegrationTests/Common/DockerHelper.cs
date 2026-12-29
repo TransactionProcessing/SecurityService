@@ -66,6 +66,12 @@ using System.Security.Cryptography.X509Certificates;
         }
 
 
+        public override void SetupContainerNames()
+        {
+            base.SetupContainerNames();
+            this.ContainerNames[ContainerType.SecurityService] = $"securityservice{this.TestId:N}";
+        }
+
         public override ContainerBuilder ConfigureSecurityServiceContainer() {
         
             Trace("About to Start Security Container");
