@@ -16,7 +16,9 @@ namespace SecurityService.IntergrationTests.Common
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
+    using System.Net.Security;
     using System.Net.Http;
+    using System.Security.Cryptography.X509Certificates;
     using System.Threading;
     using System.Threading.Tasks;
 
@@ -313,7 +315,20 @@ namespace SecurityService.IntergrationTests.Common
                 throw new InvalidOperationException("Integration test certificate was not initialised before HttpClient creation.");
             }
 
-            return new HttpClient();
+            using X509Certificate2 expectedCertificate = X509CertificateLoader.LoadPkcs12FromFile(
+                this.IntegrationTestCertificate.ServerCertificatePath,
+                this.IntegrationTestCertificate.Password,
+                X509KeyStorageFlags.EphemeralKeySet);
+            String expectedThumbprint = expectedCertificate.Thumbprint;
+
+            HttpClientHandler handler = new()
+            {
+                ServerCertificateCustomValidationCallback = (_, certificate, _, sslPolicyErrors) =>
+                    certificate is not null
+                    && String.Equals(certificate.GetCertHashString(), expectedThumbprint, StringComparison.OrdinalIgnoreCase)
+                    && (sslPolicyErrors & (SslPolicyErrors.RemoteCertificateNameMismatch | SslPolicyErrors.RemoteCertificateNotAvailable)) == SslPolicyErrors.None
+            };
+            return new HttpClient(handler, disposeHandler: true);
         }
         
         #endregion
