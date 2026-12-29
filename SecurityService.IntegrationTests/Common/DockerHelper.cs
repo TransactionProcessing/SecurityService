@@ -120,15 +120,8 @@ using System.Security.Cryptography.X509Certificates;
                 .WithName(this.ContainerNames[ContainerType.SecurityService])
                 .WithEnvironment(environmentVariables)
                 .MountHostFolder(this.HostTraceFolder)
-                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory);
-
-            Int32? hostPort = this.GetHostPort(ContainerType.SecurityService);
-            if (hostPort is null || hostPort <= 0) {
-                securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServicePort, true);
-            }
-            else {
-                securityServiceContainer = securityServiceContainer.WithPortBinding(DockerPorts.SecurityServicePort, hostPort.Value);
-            }
+                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+                .WithPortBinding(DockerPorts.SecurityServicePort, true);
 
             return securityServiceContainer;
         }
