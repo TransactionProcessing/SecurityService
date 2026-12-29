@@ -1,19 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SecurityService.IntergrationTests.Common
 {
-    using Ductus.FluentDocker.Builders;
-    using Ductus.FluentDocker.Common;
-    using Ductus.FluentDocker.Model.Builders;
-    using Ductus.FluentDocker.Services;
-    using Ductus.FluentDocker.Services.Extensions;
     using NLog;
     using Reqnroll;
     using TransactionProcessing.Shared.IntegrationTesting;
     using TransactionProcessing.Shared.Logger;
-    using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
 
@@ -52,9 +44,7 @@ namespace SecurityService.IntergrationTests.Common
 
             await Setup.GlobalSetup(this.TestingContext.DockerHelper);
 
-            this.TestingContext.DockerHelper.DockerCredentials = Setup.DockerCredentials;
             this.TestingContext.DockerHelper.SqlCredentials = Setup.SqlCredentials;
-            this.TestingContext.DockerHelper.SqlServerContainerName = "sharedsqlserver";
             
             this.TestingContext.DockerHelper.SetImageDetails(ContainerType.SecurityService, ("securityservice", false));
             
@@ -69,14 +59,9 @@ namespace SecurityService.IntergrationTests.Common
         public async Task StopSystem(){
             DockerServices sharedDockerServices = DockerServices.SqlServer;
             this.TestingContext.Logger.LogInformation("About to Stop Containers for Scenario Run");
-            try
-            {
-                await this.TestingContext.DockerHelper.StopContainersForScenarioRun(sharedDockerServices).ConfigureAwait(false);
-            }
-            finally
-            {
-                this.TestingContext.DockerHelper.DisposeIntegrationTestCertificate();
-            }
+            
+            await this.TestingContext.DockerHelper.StopContainersForScenarioRun(sharedDockerServices).ConfigureAwait(false);
+            
             this.TestingContext.Logger.LogInformation("Containers for Scenario Run Stopped");
         }
     }

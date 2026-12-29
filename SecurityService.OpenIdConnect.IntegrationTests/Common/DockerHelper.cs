@@ -1,29 +1,24 @@
 ﻿using DotNet.Testcontainers.Builders;
 using TransactionProcessing.UnionResults;
 using SecurityService.DataTransferObjects;
-using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Networks;
-using TransactionProcessing.Shared.IntegrationTesting.TestContainers;
 using System.Runtime.InteropServices;
-using System.Text.Json;
 
 namespace SecurityService.IntergrationTests.Common
 {
     using Client;
-    using SecurityService.IntegrationTesting.Helpers;
     using TransactionProcessing.Shared.HealthChecks;
     using TransactionProcessing.Shared.IntegrationTesting;
-    using TransactionProcessing.Shared.Logger;
+    using TransactionProcessing.Shared.IntegrationTesting.TestContainers;
     using TransactionProcessing.Shared.Serialisation;
     using Shouldly;
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
-    using System.Linq;
+    using System.Net.Security;
     using System.Net.Http;
-    using System.Runtime.CompilerServices;
     using System.Security.Cryptography.X509Certificates;
     using System.Threading;
     using System.Threading.Tasks;
@@ -32,7 +27,7 @@ namespace SecurityService.IntergrationTests.Common
     /// 
     /// </summary>
     /// <seealso cref="TransactionProcessing.Shared.IntegrationTesting.DockerHelper" />
-    public class DockerHelper : TransactionProcessing.Shared.IntegrationTesting.TestContainers.DockerHelper
+    public class DockerHelper : TransactionProcessing.Shared.IntegrationTesting.Docker.NewDockerHelper
     {
         private SecurityService.IntegrationTesting.Helpers.IntegrationTestCertificate? _httpsTestCertificate;
 
@@ -78,7 +73,7 @@ namespace SecurityService.IntergrationTests.Common
             base.SetupContainerNames();
 
             // Setup the container names
-            this.SecurityServiceContainerName = $"identity-server";
+            this.ContainerNames[ContainerType.SecurityService] = $"identity-server";
             this.SecurityServiceTestUIContainerName = $"securityservicetestui{this.TestId:N}";
         }
 
@@ -105,8 +100,8 @@ namespace SecurityService.IntergrationTests.Common
         {
             this.Trace($"Test Id is {this.TestId} and Scenario {scenarioName}");
 
-            try
-            {
+            this._httpsTestCertificate = SecurityService.IntegrationTesting.Helpers.IntegrationTestCertificate.Create();
+
                 await base.StartContainersForScenarioRun(scenarioName,dockerServices, cancellationToken);
 
                 if (this.IntegrationTestCertificate is null)
@@ -116,7 +111,7 @@ namespace SecurityService.IntergrationTests.Common
 
                 await StartContainer(SetupSecurityServiceTestUIContainer, this.TestNetworks);
 
-                securityServiceBaseAddressResolver = api => $"https://localhost:{this.SecurityServicePort}";
+                securityServiceBaseAddressResolver = api => $"https://localhost:{this.HostPorts[ContainerType.SecurityService]}";
 
                 this.httpClient = this.CreateHttpClient();
                 this.SecurityServiceClient = new SecurityServiceClient(securityServiceBaseAddressResolver, this.httpClient, Serialise, Deserialise);
@@ -129,13 +124,19 @@ namespace SecurityService.IntergrationTests.Common
 
                 this.AccessToken = accessToken;
 
-                DockerHelper.AddEntryToHostsFile("127.0.0.1", SecurityServiceContainerName);
-                DockerHelper.AddEntryToHostsFile("localhost", SecurityServiceContainerName);
-            }
-            catch
+                DockerHelper.AddEntryToHostsFile("127.0.0.1", this.ContainerNames[ContainerType.SecurityService]);
+        }
+
+        public override async Task StopContainersForScenarioRun(DockerServices dockerServices)
+        {
+            try
             {
-                this.DisposeIntegrationTestCertificate();
-                throw;
+                await base.StopContainersForScenarioRun(dockerServices).ConfigureAwait(false);
+            }
+            finally
+            {
+                this._httpsTestCertificate?.Dispose();
+                this._httpsTestCertificate = null;
             }
         }
 
@@ -159,10 +160,8 @@ namespace SecurityService.IntergrationTests.Common
                             TimeSpan.FromSeconds(20));
         }
 
-        protected async Task StartContainer(Func<ContainerBuilder> buildContainerFunc, List<INetwork> networkServices)
-        {
-           try
-            {
+        protected async Task StartContainer(Func<ContainerBuilder> buildContainerFunc, List<INetwork> networkServices) {
+            try {
                 var containerBuilder = buildContainerFunc();
 
                 foreach (INetwork networkService in networkServices) {
@@ -180,8 +179,7 @@ namespace SecurityService.IntergrationTests.Common
 
                 await this.DoTestUIHealthCheck();
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) {
                 this.Error($"Error starting container [{buildContainerFunc.Method.Name}]", ex);
                 throw;
             }
@@ -245,12 +243,13 @@ namespace SecurityService.IntergrationTests.Common
 
             var clientDetails = ("estateUIClient", "Secret1");
             Dictionary<String, String> environmentVariables = new Dictionary<String, String>();
-            environmentVariables.Add($"AppSettings:Authority",$"https://identity-server:{this.SecurityServicePort}");
+            environmentVariables.Add($"AppSettings:Authority", $"https://identity-server:{DockerPorts.SecurityServicePort}");
             environmentVariables.Add($"AppSettings:ClientId",clientDetails.Item1);
             environmentVariables.Add($"AppSettings:ClientSecret",clientDetails.Item2);
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate!.GetContainerCertificatePath());
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
-            environmentVariables.Add("SSL_CERT_FILE", $"{this.IntegrationTestCertificate.ContainerCertificateDirectory}/integration-root.crt");
+            var certificate = this._httpsTestCertificate ?? throw new InvalidOperationException("UI test certificate was not initialised.");
+            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", certificate.GetContainerCertificatePath());
+            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", certificate.Password);
+            environmentVariables.Add("SSL_CERT_FILE", certificate.ContainerRootCertificatePath);
             //environmentVariables.Add("urls","https://*:5004");
             environmentVariables.Add("Logging:LogLevel:Microsoft","Information");
             environmentVariables.Add("Logging:LogLevel:Default","Information");
@@ -261,104 +260,155 @@ namespace SecurityService.IntergrationTests.Common
             ContainerBuilder securityServiceTestUIContainer = new ContainerBuilder("securityservicetestui")
                 .WithName(this.SecurityServiceTestUIContainerName)
                 .WithEnvironment(environmentVariables)
-                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+                .WithResourceMapping(certificate.CertificateDirectory, certificate.ContainerCertificateDirectory)
                 .WithPortBinding(5004, true);
 
             return securityServiceTestUIContainer;
         }
         
-        public override ContainerBuilder SetupSecurityServiceContainer()
+        public override ContainerBuilder ConfigureSecurityServiceContainer()
         {
-            this.Trace("About to Start Security Container");
-
             if (this.IntegrationTestCertificate is null)
             {
                 throw new InvalidOperationException("Integration test certificate was not initialised before container setup.");
             }
 
-            this._httpsTestCertificate = SecurityService.IntegrationTesting.Helpers.IntegrationTestCertificate.Create();
-            System.IO.File.Copy(this._httpsTestCertificate.ServerCertificatePath, System.IO.Path.Combine(this.IntegrationTestCertificate.CertificateDirectory, "aspnetapp-web-api.pfx"), overwrite: true);
-            System.IO.File.Copy(this._httpsTestCertificate.RootCertificatePath, System.IO.Path.Combine(this.IntegrationTestCertificate.CertificateDirectory, "integration-root.crt"), overwrite: true);
+            Dictionary<String, String> environmentVariables = this.GetCommonEnvironmentVariables();
+            String origin = $"https://{this.ContainerNames[ContainerType.SecurityService]}:{DockerPorts.SecurityServicePort}";
+            environmentVariables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
+            environmentVariables["urls"] = $"https://*:{DockerPorts.SecurityServicePort}";
+            var certificate = this._httpsTestCertificate ?? throw new InvalidOperationException("UI test certificate was not initialised.");
+            environmentVariables["ServiceOptions:KestrelOptions:Path"] = certificate.GetContainerCertificatePath();
+            environmentVariables["ServiceOptions:KestrelOptions:Password"] = certificate.Password;
+            environmentVariables["ServiceOptions:PasswordOptions:RequiredLength"] = "6";
+            environmentVariables["ServiceOptions:PasswordOptions:RequireDigit"] = "false";
+            environmentVariables["ServiceOptions:PasswordOptions:RequireUpperCase"] = "false";
+            environmentVariables["ServiceOptions:UserOptions:RequireUniqueEmail"] = "false";
+            environmentVariables["ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers"] = "true";
+            environmentVariables["ServiceOptions:SignInOptions:RequireConfirmedEmail"] = "false";
+            environmentVariables["ServiceOptions:ManagementBootstrap:Enabled"] = "true";
+            environmentVariables["ServiceOptions:ManagementBootstrap:ClientId"] = "management-bootstrap";
+            environmentVariables["ServiceOptions:ManagementBootstrap:ClientSecret"] = "management-bootstrap-secret";
+            environmentVariables["ServiceOptions:OAuth:LegacyGrantTypeClients:password:0"] = "merchantClient";
+            environmentVariables["ServiceOptions:OAuth:LegacyGrantTypeClients:hybrid:0"] = "testclient2";
+            environmentVariables["ServiceOptions:OAuth:EnableLegacyGrantTypes"] = "true";
 
-            var environmentVariables = this.GetCommonEnvironmentVariables();
-            environmentVariables.Add($"ServiceOptions:PublicOrigin",$"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
-            environmentVariables.Add($"ServiceOptions:IssuerUrl",$"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
-            environmentVariables.Add("ASPNETCORE_ENVIRONMENT","IntegrationTest");
-            environmentVariables.Add($"urls",$"https://*:{DockerPorts.SecurityServiceDockerPort}");
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
-            environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
-
-            environmentVariables.Add($"ServiceOptions:PasswordOptions:RequiredLength","6");
-            environmentVariables.Add($"ServiceOptions:PasswordOptions:RequireDigit","false");
-            environmentVariables.Add($"ServiceOptions:PasswordOptions:RequireUpperCase","false");
-            environmentVariables.Add($"ServiceOptions:UserOptions:RequireUniqueEmail","false");
-            environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
-            environmentVariables.Add($"ServiceOptions:SignInOptions:RequireConfirmedEmail","false");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
-            environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
-
-            environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext",this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
-            environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString( $"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
-            environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
-
-            Dictionary<String, String> additionalEnvironmentVariables = this.GetAdditionalVariables(ContainerType.SecurityService);
-
-            if (additionalEnvironmentVariables != null)
+            foreach (KeyValuePair<String, String> variable in this.GetAdditionalVariables(ContainerType.SecurityService))
             {
-                foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables) {
-                    environmentVariables.Add(additionalEnvironmentVariable.Key, additionalEnvironmentVariable.Value);
-                }
+                environmentVariables[variable.Key] = variable.Value;
             }
+
+            environmentVariables["ServiceOptions:PublicOrigin"] = origin;
+            environmentVariables["ServiceOptions:IssuerUrl"] = origin;
 
             var imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
             if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails)
-                throw new Exception($"Image details not found for {ContainerType.SecurityService}");
+            {
+                throw new InvalidOperationException($"Image details not found for {ContainerType.SecurityService}");
+            }
 
-            ContainerBuilder securityServiceContainer = new ContainerBuilder(imageDetails.Value.imageName)
-                .WithName(this.SecurityServiceContainerName)
+
+            // The browser and the UI container both use the same issuer URL.
+            return new ContainerBuilder(imageDetails.Value.imageName)
+                .WithName(this.ContainerNames[ContainerType.SecurityService])
                 .WithEnvironment(environmentVariables)
-                .WithPortBinding(DockerPorts.SecurityServiceDockerPort, DockerPorts.SecurityServiceDockerPort)
-                .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+                .WithPortBinding(DockerPorts.SecurityServicePort, DockerPorts.SecurityServicePort)
+                .WithResourceMapping(certificate.CertificateDirectory, certificate.ContainerCertificateDirectory)
                 .MountHostFolder(this.HostTraceFolder);
-
-            return securityServiceContainer;
         }
+
+        //public override ContainerBuilder SetupSecurityServiceContainer()
+        //{
+        //    this.Trace("About to Start Security Container");
+
+        //    if (this.IntegrationTestCertificate is null)
+        //    {
+        //        throw new InvalidOperationException("Integration test certificate was not initialised before container setup.");
+        //    }
+
+        //    this._httpsTestCertificate = SecurityService.IntegrationTesting.Helpers.IntegrationTestCertificate.Create();
+        //    System.IO.File.Copy(this._httpsTestCertificate.ServerCertificatePath, System.IO.Path.Combine(this.IntegrationTestCertificate.CertificateDirectory, "aspnetapp-web-api.pfx"), overwrite: true);
+        //    System.IO.File.Copy(this._httpsTestCertificate.RootCertificatePath, System.IO.Path.Combine(this.IntegrationTestCertificate.CertificateDirectory, "integration-root.crt"), overwrite: true);
+
+        //    var environmentVariables = this.GetCommonEnvironmentVariables();
+        //    environmentVariables.Add($"ServiceOptions:PublicOrigin",$"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+        //    environmentVariables.Add($"ServiceOptions:IssuerUrl",$"https://{this.SecurityServiceContainerName}:{DockerPorts.SecurityServiceDockerPort}");
+        //    environmentVariables.Add("ASPNETCORE_ENVIRONMENT","IntegrationTest");
+        //    environmentVariables.Add($"urls",$"https://*:{DockerPorts.SecurityServiceDockerPort}");
+        //    environmentVariables.Add("ServiceOptions:KestrelOptions:Path", this.IntegrationTestCertificate.GetContainerCertificatePath());
+        //    environmentVariables.Add("ServiceOptions:KestrelOptions:Password", this.IntegrationTestCertificate.Password);
+
+        //    environmentVariables.Add($"ServiceOptions:PasswordOptions:RequiredLength","6");
+        //    environmentVariables.Add($"ServiceOptions:PasswordOptions:RequireDigit","false");
+        //    environmentVariables.Add($"ServiceOptions:PasswordOptions:RequireUpperCase","false");
+        //    environmentVariables.Add($"ServiceOptions:UserOptions:RequireUniqueEmail","false");
+        //    environmentVariables.Add("ServiceOptions:UserOptions:UseProvidedPasswordForEmailUsers", "true");
+        //    environmentVariables.Add($"ServiceOptions:SignInOptions:RequireConfirmedEmail","false");
+        //    environmentVariables.Add("ServiceOptions:ManagementBootstrap:Enabled", "true");
+        //    environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientId", "management-bootstrap");
+        //    environmentVariables.Add("ServiceOptions:ManagementBootstrap:ClientSecret", "management-bootstrap-secret");
+
+        //    environmentVariables.Add("ConnectionStrings:PersistedGrantDbContext",this.SetConnectionString($"PersistedGrantStore-{this.TestId}", this.UseSecureSqlServerDatabase));
+        //    environmentVariables.Add("ConnectionStrings:ConfigurationDbContext", this.SetConnectionString( $"Configuration-{this.TestId}", this.UseSecureSqlServerDatabase));
+        //    environmentVariables.Add("ConnectionStrings:AuthenticationDbContext", this.SetConnectionString($"Authentication-{this.TestId}", this.UseSecureSqlServerDatabase));
+
+        //    Dictionary<String, String> additionalEnvironmentVariables = this.GetAdditionalVariables(ContainerType.SecurityService);
+
+        //    if (additionalEnvironmentVariables != null)
+        //    {
+        //        foreach (KeyValuePair<String, String> additionalEnvironmentVariable in additionalEnvironmentVariables) {
+        //            environmentVariables.Add(additionalEnvironmentVariable.Key, additionalEnvironmentVariable.Value);
+        //        }
+        //    }
+
+        //    var imageDetailsResult = this.GetImageDetails(ContainerType.SecurityService);
+        //    if (imageDetailsResult.Value is not Success<(String imageName, Boolean useLatest)> imageDetails)
+        //        throw new Exception($"Image details not found for {ContainerType.SecurityService}");
+
+        //    ContainerBuilder securityServiceContainer = new ContainerBuilder(imageDetails.Value.imageName)
+        //        .WithName(this.SecurityServiceContainerName)
+        //        .WithEnvironment(environmentVariables)
+        //        .WithPortBinding(DockerPorts.SecurityServiceDockerPort, DockerPorts.SecurityServiceDockerPort)
+        //        .WithResourceMapping(this.IntegrationTestCertificate.CertificateDirectory, this.IntegrationTestCertificate.ContainerCertificateDirectory)
+        //        .MountHostFolder(this.HostTraceFolder);
+
+        //    return securityServiceContainer;
+        //}
 
         private HttpClient CreateHttpClient()
         {
-            if (this.IntegrationTestCertificate is null)
+            if (this._httpsTestCertificate is null)
             {
                 throw new InvalidOperationException("Integration test certificate was not initialised before HttpClient creation.");
             }
 
-            return new HttpClient();
-        }
+            using X509Certificate2 expectedCertificate = X509CertificateLoader.LoadPkcs12FromFile(
+                this._httpsTestCertificate.ServerCertificatePath,
+                this._httpsTestCertificate.Password,
+                X509KeyStorageFlags.EphemeralKeySet);
+            String expectedThumbprint = expectedCertificate.Thumbprint;
 
-        public new void DisposeIntegrationTestCertificate()
-        {
-            try
+            HttpClientHandler handler = new()
             {
-                this._httpsTestCertificate?.Dispose();
-                this._httpsTestCertificate = null;
-            }
-            finally
-            {
-                base.DisposeIntegrationTestCertificate();
-            }
+                ServerCertificateCustomValidationCallback = (_, certificate, _, sslPolicyErrors) =>
+                    certificate is not null
+                    && String.Equals(certificate.GetCertHashString(), expectedThumbprint, StringComparison.OrdinalIgnoreCase)
+                    && (sslPolicyErrors & (SslPolicyErrors.RemoteCertificateNameMismatch | SslPolicyErrors.RemoteCertificateNotAvailable)) == SslPolicyErrors.None
+            };
+            return new HttpClient(handler, disposeHandler: true);
         }
-
+        
         #endregion
 
-        public override Dictionary<String, String> GetAdditionalVariables(ContainerType containerType) {
-            Dictionary<String, String> variables = base.GetAdditionalVariables(containerType);
-            if (containerType == ContainerType.CallbackHandler) {
-                variables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
-            }
+        //public override Dictionary<String, String> GetAdditionalVariables(ContainerType containerType) {
+        //    Dictionary<String, String> variables = base.GetAdditionalVariables(containerType);
+        //    if (containerType == ContainerType.CallbackHandler) {
+        //        variables["ASPNETCORE_ENVIRONMENT"] = "IntegrationTest";
+        //    }
 
-            variables["CONFIG_SERVICE_URL"] = $"https://{this.ConfigServiceContainerName}:{DockerPorts.ConfigServiceDockerPort}";
+        //    variables["CONFIG_SERVICE_URL"] = $"https://{this.ConfigServiceContainerName}:{DockerPorts.ConfigServiceDockerPort}";
 
-            return variables;
-        }
+        //    return variables;
+        //}
     }
 }
